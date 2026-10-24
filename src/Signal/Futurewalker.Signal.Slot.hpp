@@ -29,8 +29,22 @@ public:
     {
     }
 
+    explicit SlotImpl(SlotNumber const number, std::function<R(Args...)> func)
+      : _number {number}
+      , _func {std::move(func)}
+    {
+    }
+
     explicit SlotImpl(Weak<void const> tracker, std::function<R(Args...)> func)
       : _tracked {true}
+      , _tracker {std::move(tracker)}
+      , _func {std::move(func)}
+    {
+    }
+
+    explicit SlotImpl(SlotNumber const number, Weak<void const> tracker, std::function<R(Args...)> func)
+      : _tracked {true}
+      , _number {number}
       , _tracker {std::move(tracker)}
       , _func {std::move(func)}
     {
@@ -82,9 +96,15 @@ public:
         _tracker.Reset();
     }
 
+    auto GetNumber() const noexcept -> SlotNumber
+    {
+        return _number;
+    }
+
 private:
     Bool _tracked = false;
     Bool _disconnected = false;
+    SlotNumber _number = 0U;
     Weak<void const> _tracker;
     std::function<R(Args...)> _func;
 };
@@ -102,15 +122,33 @@ public:
     }
 
     template <class F>
+    static auto Make(SlotNumber const number, F&& f) -> Slot
+    {
+        return Slot(Shared<SlotImpl<R(Args...)>>::Make(number, std::forward<F>(f)));
+    }
+
+    template <class F>
     static auto Make(Weak<void const> w, F&& f) -> Slot
     {
         return Slot(Shared<SlotImpl<R(Args...)>>::Make(std::move(w), std::forward<F>(f)));
+    }
+
+    template <class F>
+    static auto Make(SlotNumber const number, Weak<void const> w, F&& f) -> Slot
+    {
+        return Slot(Shared<SlotImpl<R(Args...)>>::Make(number, std::move(w), std::forward<F>(f)));
     }
 
     template <class T, class F>
     static auto Make(Weak<void const> w, T& t, F&& f) -> Slot
     {
         return Slot(Shared<SlotImpl<R(Args...)>>::Make(std::move(w), [&t, f = std::forward<F>(f)](Args... args) { return std::invoke(f, t, std::forward<Args>(args)...); }));
+    }
+
+    template <class T, class F>
+    static auto Make(SlotNumber const number, Weak<void const> w, T& t, F&& f) -> Slot
+    {
+        return Slot(Shared<SlotImpl<R(Args...)>>::Make(number, std::move(w), [&t, f = std::forward<F>(f)](Args... args) { return std::invoke(f, t, std::forward<Args>(args)...); }));
     }
 
     auto operator()(Args const&... args) const
@@ -121,6 +159,11 @@ public:
     auto IsConnected() const noexcept
     {
         return _impl->IsConnected();
+    }
+
+    auto GetNumber() const noexcept -> SlotNumber
+    {
+        return _impl->GetNumber();
     }
 
     auto GetImplBase() const noexcept -> Weak<SlotImplBase>

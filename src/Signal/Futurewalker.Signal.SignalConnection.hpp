@@ -36,7 +36,7 @@ public:
 
     auto IsConnected() const noexcept -> Bool
     {
-        if (auto slot = _slot.Lock())
+        if (auto const slot = _slot.Lock())
         {
             return slot->IsConnected();
         }
@@ -45,7 +45,7 @@ public:
 
     auto Disconnect() noexcept -> void
     {
-        if (auto slot = _slot.Lock())
+        if (auto const slot = _slot.Lock())
         {
             return slot->Disconnect();
         }
@@ -63,7 +63,7 @@ private:
 ///
 /// @brief RAII wrapper for signal connection.
 ///
-class ScopedSignalConnection final : NonCopyable
+class ScopedSignalConnection : NonCopyable
 {
 public:
     ScopedSignalConnection() = default;
@@ -108,6 +108,11 @@ public:
     auto Disconnect() noexcept -> void
     {
         _connection.Disconnect();
+    }
+
+    auto Release() noexcept -> SignalConnection
+    {
+        return std::exchange(_connection, SignalConnection());
     }
 
     auto Swap(ScopedSignalConnection& other) noexcept -> void

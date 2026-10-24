@@ -58,6 +58,19 @@ public:
     /// @brief Connect signal and slot function.
     ///
     /// @param sig Signal to connect.
+    /// @param number Slot number.
+    /// @param f Slot function.
+    ///
+    template <class F, template <class> class Combiner, class R, class... ArgTypes>
+    static auto ConnectWithNumber(Signal<R(ArgTypes...), Combiner>& sig, SlotNumber const& number, F&& f) -> SignalConnection
+    {
+        return sig.ConnectWithNumber(number, std::forward<F>(f));
+    }
+
+    ///
+    /// @brief Connect signal and slot function.
+    ///
+    /// @param sig Signal to connect.
     /// @param f Slot function.
     /// @param pos Position of new connection.
     ///
@@ -65,6 +78,19 @@ public:
     static auto ConnectScoped(Signal<R(ArgTypes...), Combiner>& sig, F&& f) -> ScopedSignalConnection
     {
         return sig.ConnectScoped(std::forward<F>(f));
+    }
+
+    ///
+    /// @brief Connect signal and slot function.
+    ///
+    /// @param sig Signal to connect.
+    /// @param number Slot number.
+    /// @param f Slot function.
+    ///
+    template <class F, template <class> class Combiner, class R, class... ArgTypes>
+    static auto ConnectScopedWithNumber(Signal<R(ArgTypes...), Combiner>& sig, SlotNumber const& number, F&& f) -> ScopedSignalConnection
+    {
+        return sig.ConnectScopedWithNumber(number, std::forward<F>(f));
     }
 
     ///
@@ -86,6 +112,22 @@ public:
     /// @brief Connect signal and slot function.
     ///
     /// @param sig Signal to connect.
+    /// @param number Slot number.
+    /// @param t Trackable object to bind connection.
+    /// @param f Slot function.
+    /// @param pos Position of new connection.
+    ///
+    template <class T, class F, template <class> class Combiner, class R, class... ArgTypes>
+        requires Concepts::SignalConnectableMember<T, F, R, ArgTypes...>
+    static auto ConnectWithNumber(Signal<R(ArgTypes...), Combiner>& sig, SlotNumber const& number, T& t, F&& f) -> SignalConnection
+    {
+        return sig.ConnectWithNumber(number, t.GetTracker(), t, std::forward<F>(f));
+    }
+
+    ///
+    /// @brief Connect signal and slot function.
+    ///
+    /// @param sig Signal to connect.
     /// @param t Trackable object to bind connection.
     /// @param f Slot function.
     /// @param pos Position of new connection.
@@ -95,6 +137,22 @@ public:
     static auto Connect(Signal<R(ArgTypes...), Combiner>& sig, T& t, F&& f) -> SignalConnection
     {
         return sig.Connect(t.GetTracker(), std::forward<F>(f));
+    }
+
+    ///
+    /// @brief Connect signal and slot function.
+    ///
+    /// @param sig Signal to connect.
+    /// @param number Slot number.
+    /// @param t Trackable object to bind connection.
+    /// @param f Slot function.
+    /// @param pos Position of new connection.
+    ///
+    template <class T, class F, template <class> class Combiner, class R, class... ArgTypes>
+        requires Concepts::SignalConnectableFree<T, F, R, ArgTypes...>
+    static auto ConnectWithNumber(Signal<R(ArgTypes...), Combiner>& sig, SlotNumber const& number, T& t, F&& f) -> SignalConnection
+    {
+        return sig.ConnectWithNumber(number, t.GetTracker(), std::forward<F>(f));
     }
 };
 }

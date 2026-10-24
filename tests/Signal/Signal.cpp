@@ -48,6 +48,42 @@ struct Trackable
 
     auto Kill() -> void { life.Reset(); }
 };
+
+///
+/// @brief A signal combiner which returns disjunction of each slot's result.
+///
+template <class>
+struct AsyncSignalCombinerAnyOf
+{
+    using ResultType = Lazy<Bool>;
+
+    template <class... Args>
+    auto operator()(auto&& slots, Args&&... args) const -> ResultType
+    {
+        auto result = []() -> Lazy<Bool> { co_return false; }();
+        for (auto&& slot : slots)
+        {
+            try
+            {
+                if (auto awaitable = slot(args...))
+                {
+                    // NOTE: We're referencing stack-allocated caches at this point, so making this function coroutine causes stack use-after-free.
+                    // Instead of co_awaiting result directly, return new coroutine which awaits each awaitable when co_awaited.
+                    result = AsyncFunction::Fn([result = std::move(result), awaitable = std::move(*awaitable)]() mutable -> Lazy<Bool> {
+                        auto const b1 = co_await std::move(result);
+                        auto const b2 = co_await std::move(awaitable);
+                        co_return b1 || b2;
+                    });
+                }
+            }
+            catch (...)
+            {
+                assert(false);
+            }
+        }
+        return result;
+    }
+};
 }
 
 TEST_CASE("Signal lifecycle")
@@ -682,6 +718,308 @@ TEST_CASE("Signal argument forwarding")
         // the dispatch chain itself adds no intermediate copies or moves.
         REQUIRE(CopyCounter::copies == 3);
         REQUIRE(CopyCounter::moves == 0);
+    }
+}
+
+TEST_CASE("Signal slot numbers")
+{
+    SECTION("HasSlotWithNumber is false on an empty signal")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        REQUIRE(!sig.HasSlotWithNumber(SlotNumber(0)));
+        REQUIRE(!sig.HasSlotWithNumber(SlotNumber(1)));
+    }
+
+    SECTION("Plain Connect assigns the default slot number 0")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        sig.Connect([] {});
+        REQUIRE(sig.HasSlotWithNumber(SlotNumber(0)));
+        REQUIRE(!sig.HasSlotWithNumber(SlotNumber(1)));
+    }
+
+    SECTION("ConnectWithNumber registers the given number")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        sig.ConnectWithNumber(SlotNumber(42), [] {});
+        REQUIRE(sig.HasSlotWithNumber(SlotNumber(42)));
+        REQUIRE(!sig.HasSlotWithNumber(SlotNumber(0)));
+        REQUIRE(!sig.HasSlotWithNumber(SlotNumber(43)));
+        REQUIRE(sig.GetSlotCount() == 1);
+    }
+
+    SECTION("HasSlotWithNumber reflects reclamation after emission")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        auto c = sig.ConnectWithNumber(SlotNumber(7), [] {});
+        REQUIRE(sig.HasSlotWithNumber(SlotNumber(7)));
+
+        c.Disconnect();
+        // The dead slot is reclaimed by the next emission.
+        sig();
+        REQUIRE(!sig.HasSlotWithNumber(SlotNumber(7)));
+    }
+
+    SECTION("Numbered slots fire like normal slots")
+    {
+        auto sig = Signal<void(int), SignalCombinerVoid>();
+        auto sum = 0;
+        sig.ConnectWithNumber(SlotNumber(1), [&](int n) { sum += n; });
+        sig.ConnectWithNumber(SlotNumber(2), [&](int n) { sum += 10 * n; });
+
+        sig(1);
+        REQUIRE(sum == 11);
+        sig(2);
+        REQUIRE(sum == 33);
+    }
+
+    SECTION("Duplicate numbers are allowed")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        auto count = 0;
+        sig.ConnectWithNumber(SlotNumber(3), [&] { ++count; });
+        sig.ConnectWithNumber(SlotNumber(3), [&] { ++count; });
+
+        REQUIRE(sig.GetSlotCount() == 2);
+        sig();
+        REQUIRE(count == 2);
+    }
+
+    SECTION("Tracked ConnectWithNumber stops firing once the tracker expires")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        auto t = Trackable();
+        sig.ConnectWithNumber(SlotNumber(5), t.GetTracker(), [&] { ++t.calls; });
+
+        sig();
+        REQUIRE(t.calls == 1);
+        REQUIRE(sig.HasSlotWithNumber(SlotNumber(5)));
+
+        t.Kill();
+        sig();
+        REQUIRE(t.calls == 1);
+        REQUIRE(!sig.HasSlotWithNumber(SlotNumber(5)));
+    }
+
+    SECTION("Tracked member ConnectWithNumber")
+    {
+        auto sig = Signal<void(int), SignalCombinerVoid>();
+        auto t = Trackable();
+        sig.ConnectWithNumber(SlotNumber(6), t.GetTracker(), t, &Trackable::Add);
+
+        sig(4);
+        REQUIRE(t.calls == 4);
+
+        t.Kill();
+        sig(4);
+        REQUIRE(t.calls == 4);
+    }
+
+    SECTION("ConnectScopedWithNumber disconnects on destruction")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        {
+            auto sc = sig.ConnectScopedWithNumber(SlotNumber(9), [] {});
+            REQUIRE(sc.IsConnected());
+            REQUIRE(sig.HasSlotWithNumber(SlotNumber(9)));
+            REQUIRE(sig.GetSlotCount() == 1);
+        }
+        REQUIRE(sig.GetSlotCount() == 0);
+    }
+}
+
+TEST_CASE("SignalCombinerAnyOfMatched")
+{
+    SECTION("Returns false when no slot matches the number")
+    {
+        auto sig = Signal<Bool(), SignalCombinerAnyOfMatched>();
+        sig.ConnectWithNumber(SlotNumber(1), []() -> Bool { return true; });
+        REQUIRE(!sig(SlotNumber(2)));
+    }
+
+    SECTION("Only slots with the matching number are invoked")
+    {
+        auto sig = Signal<Bool(), SignalCombinerAnyOfMatched>();
+        auto a = 0;
+        auto b = 0;
+        sig.ConnectWithNumber(SlotNumber(1), [&]() -> Bool { ++a; return false; });
+        sig.ConnectWithNumber(SlotNumber(2), [&]() -> Bool { ++b; return false; });
+
+        REQUIRE(!sig(SlotNumber(1)));
+        REQUIRE(a == 1);
+        REQUIRE(b == 0);
+
+        REQUIRE(!sig(SlotNumber(2)));
+        REQUIRE(a == 1);
+        REQUIRE(b == 1);
+    }
+
+    SECTION("Returns disjunction of the matched slots")
+    {
+        auto sig = Signal<Bool(), SignalCombinerAnyOfMatched>();
+        sig.ConnectWithNumber(SlotNumber(1), []() -> Bool { return false; });
+        sig.ConnectWithNumber(SlotNumber(1), []() -> Bool { return true; });
+        sig.ConnectWithNumber(SlotNumber(2), []() -> Bool { return false; });
+
+        REQUIRE(sig(SlotNumber(1)));
+        REQUIRE(!sig(SlotNumber(2)));
+    }
+
+    SECTION("Every matched slot is evaluated (no short-circuit)")
+    {
+        auto sig = Signal<Bool(), SignalCombinerAnyOfMatched>();
+        auto calls = 0;
+        sig.ConnectWithNumber(SlotNumber(1), [&]() -> Bool { ++calls; return true; });
+        sig.ConnectWithNumber(SlotNumber(1), [&]() -> Bool { ++calls; return true; });
+        sig.ConnectWithNumber(SlotNumber(2), [&]() -> Bool { ++calls; return true; });
+
+        REQUIRE(sig(SlotNumber(1)));
+        REQUIRE(calls == 2);
+    }
+
+    SECTION("Arguments are forwarded to the matched slots")
+    {
+        auto sig = Signal<Bool(int), SignalCombinerAnyOfMatched>();
+        auto sum = 0;
+        sig.ConnectWithNumber(SlotNumber(1), [&](int n) -> Bool { sum += n; return false; });
+        sig.ConnectWithNumber(SlotNumber(2), [&](int n) -> Bool { sum += 10 * n; return false; });
+
+        REQUIRE(!sig(SlotNumber(2), 3));
+        REQUIRE(sum == 30);
+    }
+
+    SECTION("Default-numbered slots match number 0")
+    {
+        auto sig = Signal<Bool(), SignalCombinerAnyOfMatched>();
+        sig.Connect([]() -> Bool { return true; });
+        sig.ConnectWithNumber(SlotNumber(1), []() -> Bool { return false; });
+
+        REQUIRE(sig(SlotNumber(0)));
+        REQUIRE(!sig(SlotNumber(1)));
+    }
+
+    SECTION("A matched slot with an expired tracker is skipped")
+    {
+        auto sig = Signal<Bool(), SignalCombinerAnyOfMatched>();
+        auto t = Trackable();
+        sig.ConnectWithNumber(SlotNumber(1), t.GetTracker(), [&]() -> Bool { ++t.calls; return true; });
+
+        REQUIRE(sig(SlotNumber(1)));
+        REQUIRE(t.calls == 1);
+
+        t.Kill();
+        REQUIRE(!sig(SlotNumber(1)));
+        REQUIRE(t.calls == 1);
+    }
+}
+
+TEST_CASE("ScopedSignalConnection Release")
+{
+    SECTION("Release keeps the slot connected past the end of the scope")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        auto count = 0;
+        {
+            auto sc = sig.ConnectScoped([&] { ++count; });
+            auto c = sc.Release();
+            REQUIRE(c.IsConnected());
+            // The scoped handle no longer owns the connection.
+            REQUIRE(!sc.IsConnected());
+        }
+        // Destruction of the released scoped connection must not disconnect the slot.
+        REQUIRE(sig.GetSlotCount() == 1);
+        sig();
+        REQUIRE(count == 1);
+    }
+
+    SECTION("The released handle controls the slot")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        auto count = 0;
+        auto c = SignalConnection();
+        {
+            auto sc = sig.ConnectScoped([&] { ++count; });
+            c = sc.Release();
+        }
+        c.Disconnect();
+        REQUIRE(!c.IsConnected());
+        REQUIRE(sig.GetSlotCount() == 0);
+        sig();
+        REQUIRE(count == 0);
+    }
+
+    SECTION("Release on an inert connection returns an inert handle")
+    {
+        auto sc = ScopedSignalConnection();
+        auto c = sc.Release();
+        REQUIRE(!c.IsConnected());
+        REQUIRE(!sc.IsConnected());
+    }
+}
+
+TEST_CASE("SignalFunction ConnectWithNumber")
+{
+    SECTION("Plain connect with number")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        auto calls = 0;
+        auto c = SignalFunction::ConnectWithNumber(sig, SlotNumber(1), [&] { ++calls; });
+
+        REQUIRE(sig.HasSlotWithNumber(SlotNumber(1)));
+        sig();
+        REQUIRE(calls == 1);
+
+        c.Disconnect();
+        sig();
+        REQUIRE(calls == 1);
+    }
+
+    SECTION("Member-style tracked connect with number")
+    {
+        auto sig = Signal<void(int), SignalCombinerVoid>();
+        auto t = Trackable();
+        SignalFunction::ConnectWithNumber(sig, SlotNumber(2), t, &Trackable::Add);
+
+        REQUIRE(sig.HasSlotWithNumber(SlotNumber(2)));
+        sig(5);
+        REQUIRE(t.calls == 5);
+
+        t.Kill();
+        sig(5);
+        REQUIRE(t.calls == 5);
+    }
+
+    SECTION("Free-style tracked connect with number")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        auto t = Trackable();
+        auto calls = 0;
+        SignalFunction::ConnectWithNumber(sig, SlotNumber(3), t, [&] { ++calls; });
+
+        REQUIRE(sig.HasSlotWithNumber(SlotNumber(3)));
+        sig();
+        REQUIRE(calls == 1);
+
+        t.Kill();
+        sig();
+        REQUIRE(calls == 1);
+    }
+
+    SECTION("Scoped connect with number")
+    {
+        auto sig = Signal<void(), SignalCombinerVoid>();
+        auto calls = 0;
+        {
+            auto sc = SignalFunction::ConnectScopedWithNumber(sig, SlotNumber(4), [&] { ++calls; });
+            REQUIRE(sc.IsConnected());
+            REQUIRE(sig.HasSlotWithNumber(SlotNumber(4)));
+
+            sig();
+            REQUIRE(calls == 1);
+        }
+        REQUIRE(sig.GetSlotCount() == 0);
+        sig();
+        REQUIRE(calls == 1);
     }
 }
 

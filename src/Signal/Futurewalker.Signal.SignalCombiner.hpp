@@ -72,30 +72,30 @@ struct SignalCombinerAnyOf
 };
 
 ///
-/// @brief A signal combiner which returns disjunction of each slot's result.
+/// @brief A signal combiner which returns disjunction of the results of slots matching a specific slot number.
 ///
 template <class>
-struct AsyncSignalCombinerAnyOf
+struct SignalCombinerAnyOfMatched
 {
-    using ResultType = Lazy<Bool>;
+    using ResultType = Bool;
 
     template <class... Args>
-    auto operator()(auto&& slots, Args&&... args) const -> ResultType
+    auto operator()(auto&& slots, SlotNumber const number, Args&&... args) -> ResultType
     {
-        auto result = []() -> Lazy<Bool> { co_return false; }();
+        auto result = False;
         for (auto&& slot : slots)
         {
             try
             {
-                if (auto awaitable = slot(args...))
+                if (slot.GetNumber() == number)
                 {
-                    // NOTE: We're referencing stack-allocated caches at this point, so making this function coroutine causes stack use-after-free.
-                    // Instead of co_awaiting result directly, return new coroutine which awaits each awaitable when co_awaited.
-                    result = AsyncFunction::Fn([result = std::move(result), awaitable = std::move(*awaitable)]() mutable -> Lazy<Bool> {
-                        auto const b1 = co_await std::move(result);
-                        auto const b2 = co_await std::move(awaitable);
-                        co_return b1 || b2;
-                    });
+                    if (auto r = slot(args...))
+                    {
+                        if (*r)
+                        {
+                            result = true;
+                        }
+                    }
                 }
             }
             catch (...)
