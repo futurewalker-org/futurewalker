@@ -780,9 +780,7 @@ auto Window::InitializeSelf(WindowOptions const& options, Shared<Window> const& 
     AttributeNode::SetValue<ViewAttribute::AreaManager>(*this, _areaManager);
 
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, BackgroundColor, {});
-    _backgroundColor.BindAttribute(*this, BackgroundColor);
-
-    EventReceiver::Connect(_backgroundColor, *this, &Window::ReceiveAttributeEvent);
+    _backgroundColor.BindAndConnectAttribute(*this, &Window::ReceiveAttributeEvent, BackgroundColor);
 
     UpdateBackgroundColor();
     UpdateAreaRects();

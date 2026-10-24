@@ -49,19 +49,7 @@ public:
     AttributeObserver(AttributeObserver&& other) noexcept
       : _node {std::move(other._node)}
       , _description {std::move(other._description)}
-      , _signalConnections {std::move(other._signalConnections)}
     {
-    }
-
-    ///
-    /// @brief Destructor.
-    ///
-    ~AttributeObserver()
-    {
-        for (auto& connection : _signalConnections)
-        {
-            connection.Disconnect();
-        }
     }
 
     ///
@@ -73,7 +61,6 @@ public:
         {
             _node = std::move(other._node);
             _description = std::move(other._description);
-            _signalConnections = std::move(other._signalConnections);
         }
         return *this;
     }
@@ -91,9 +78,7 @@ public:
     {
         if (auto const attributeNode = _node.Lock())
         {
-            auto connection = AttributeNode::ConnectAttributeEvent(*attributeNode, _description, std::forward<Observer>(observer), std::forward<Function>(function));
-            _signalConnections.push_back(connection);
-            return connection;
+            return AttributeNode::ConnectAttributeEvent(*attributeNode, _description, std::forward<Observer>(observer), std::forward<Function>(function));
         }
         return {};
     }
@@ -149,7 +134,6 @@ public:
 private:
     Weak<AttributeNode> _node;
     StaticAttributeRef<T> _description;
-    std::vector<SignalConnection> _signalConnections;
 };
 }
 }

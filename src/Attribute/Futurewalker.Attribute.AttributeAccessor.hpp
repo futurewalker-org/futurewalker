@@ -22,11 +22,6 @@ class AttributeAccessor : NonCopyable
 public:
     using ValueType = T;
 
-    AttributeAccessor()
-    {
-        _eventReceiver = EventReceiver::Make();
-    }
-
     ///
     /// @brief Bind accessor to an attribute.
     ///
@@ -42,10 +37,8 @@ public:
     {
         UnbindAttribute();
 
-        _observer = AttributeNode::GetObserver(owner, attribute);
-        if (_observer)
+        if (_observer = AttributeNode::GetObserver(owner, attribute))
         {
-            _connection = _observer->Connect(*this, &AttributeAccessor::ReceiveEvent);
             return true;
         }
         return false;
@@ -61,10 +54,12 @@ public:
     /// @return Signal connection.
     ///
     template <class Owner, class Function>
-    auto BindAndConnectAttribute(Owner& owner, Function&& function, StaticAttributeRef<T> attribute) -> SignalConnection
+    auto BindAndConnectAttribute(Owner& owner, Function&& function, StaticAttributeRef<T> attribute) -> void
     {
-        BindAttribute(owner, attribute);
-        return EventReceiver::Connect(*this, owner, std::forward<Function>(function));
+        if (BindAttribute(owner, attribute))
+        {
+            _connection = _observer->Connect(owner, std::forward<Function>(function));
+        }
     }
 
     ///
@@ -82,11 +77,11 @@ public:
     auto BindAttributeWithDefaultValue(Owner& owner, StaticAttributeRef<T> attribute, const T& value) -> Bool
     {
         UnbindAttribute();
+
         AttributeNode::SetValue(owner, attribute, value);
-        _observer = AttributeNode::GetObserver(owner, attribute);
-        if (_observer)
+
+        if (_observer = AttributeNode::GetObserver(owner, attribute))
         {
-            _connection = _observer->Connect(*this, &AttributeAccessor::ReceiveEvent);
             return true;
         }
         return false;
@@ -103,10 +98,12 @@ public:
     /// @return Signal connection.
     ///
     template <class Owner, class Function>
-    auto BindAndConnectAttributeWithDefaultValue(Owner& owner, Function&& function, StaticAttributeRef<T> attribute, T const& defaultValue) -> SignalConnection
+    auto BindAndConnectAttributeWithDefaultValue(Owner& owner, Function&& function, StaticAttributeRef<T> attribute, T const& defaultValue) -> void
     {
-        BindAttributeWithDefaultValue(owner, attribute, defaultValue);
-        return EventReceiver::Connect(*this, owner, std::forward<Function>(function));
+        if (BindAttributeWithDefaultValue(owner, attribute, defaultValue))
+        {
+            _connection = _observer->Connect(owner, std::forward<Function>(function));
+        }
     }
 
     ///
@@ -124,11 +121,11 @@ public:
     auto BindAttributeWithDefaultReference(Owner& owner, StaticAttributeRef<T> attribute, StaticAttributeRef<T> reference) -> Bool
     {
         UnbindAttribute();
+
         AttributeNode::SetReference(owner, attribute, reference);
-        _observer = AttributeNode::GetObserver(owner, attribute);
-        if (_observer)
+
+        if (_observer = AttributeNode::GetObserver(owner, attribute))
         {
-            _connection = _observer->Connect(*this, &AttributeAccessor::ReceiveEvent);
             return true;
         }
         return false;
@@ -145,10 +142,12 @@ public:
     /// @return Signal connection.
     ///
     template <class Owner, class Function>
-    auto BindAndConnectAttributeWithDefaultReference(Owner& owner, Function&& function, StaticAttributeRef<T> attribute, StaticAttributeRef<T> reference) -> SignalConnection
+    auto BindAndConnectAttributeWithDefaultReference(Owner& owner, Function&& function, StaticAttributeRef<T> attribute, StaticAttributeRef<T> reference) -> void
     {
-        BindAttributeWithDefaultReference(owner, attribute, reference);
-        return EventReceiver::Connect(*this, owner, std::forward<Function>(function));
+        if (BindAttributeWithDefaultReference(owner, attribute, reference))
+        {
+            _connection = _observer->Connect(owner, std::forward<Function>(function));
+        }
     }
 
     ///
@@ -257,31 +256,7 @@ public:
         return 0U;
     }
 
-    auto GetEventReceiver() -> EventReceiver&
-    {
-        return *_eventReceiver;
-    }
-
-    auto GetTracker() -> Weak<void>
-    {
-        return _eventReceiver;
-    }
-
 private:
-    auto ReceiveEvent(Event<>& event) -> Bool
-    {
-        if (event.Is<AttributeEvent::ValueChanged>())
-        {
-            if (_eventReceiver)
-            {
-                return _eventReceiver->SendEvent(event);
-            }
-        }
-        return false;
-    }
-
-private:
-    Shared<EventReceiver> _eventReceiver;
     Optional<AttributeObserver<T>> _observer;
     ScopedSignalConnection _connection;
 };
