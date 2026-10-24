@@ -244,37 +244,42 @@ auto DropdownMenuButton::ReceivePopupEvent(Event<>& event) -> Bool
         auto const& key = parameter->GetKey();
         if (key == Key::ArrowDown)
         {
-            if (_enteredIndex != -1)
+            if (auto const button = GetButton(_enteredIndex))
             {
-                if (auto const button = GetButton(_enteredIndex))
-                {
-                    button->SetEnter(false);
-                }
+                button->SetEnter(false);
+            }
 
-                _enteredIndex = SInt64::Min(_enteredIndex + 1, _itemColumn->GetAddedChildCount() - 1);
+            _enteredIndex = SInt64::Min(_enteredIndex + 1, _itemColumn->GetAddedChildCount() - 1);
 
-                if (auto const button = GetButton(_enteredIndex))
-                {
-                    button->SetEnter(true);
-                }
+            if (auto const button = GetButton(_enteredIndex))
+            {
+                button->SetEnter(true);
             }
             return true;
         }
         else if (key == Key::ArrowUp)
         {
-            if (_enteredIndex != -1)
+            if (auto const button = GetButton(_enteredIndex))
             {
-                if (auto const button = GetButton(_enteredIndex))
-                {
-                    button->SetEnter(false);
-                }
+                button->SetEnter(false);
+            }
 
-                _enteredIndex = SInt64::Max(_enteredIndex - 1, 0);
+            if (_enteredIndex == -1)
+            {
+                _enteredIndex = _itemColumn->GetAddedChildCount() - 1;
+            }
+            else if (_enteredIndex == 0)
+            {
+                _enteredIndex = 0;
+            }
+            else
+            {
+                _enteredIndex = _enteredIndex - 1;
+            }
 
-                if (auto const button = GetButton(_enteredIndex))
-                {
-                    button->SetEnter(true);
-                }
+            if (auto const button = GetButton(_enteredIndex))
+            {
+                button->SetEnter(true);
             }
             return true;
         }
