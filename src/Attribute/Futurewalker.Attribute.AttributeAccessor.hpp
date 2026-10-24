@@ -37,7 +37,7 @@ public:
     {
         UnbindAttribute();
 
-        if (_observer = AttributeNode::GetObserver(owner, attribute))
+        if ((_observer = AttributeNode::GetObserver(owner, attribute)))
         {
             return true;
         }
@@ -80,7 +80,7 @@ public:
 
         AttributeNode::SetValue(owner, attribute, value);
 
-        if (_observer = AttributeNode::GetObserver(owner, attribute))
+        if ((_observer = AttributeNode::GetObserver(owner, attribute)))
         {
             return true;
         }
@@ -124,7 +124,7 @@ public:
 
         AttributeNode::SetReference(owner, attribute, reference);
 
-        if (_observer = AttributeNode::GetObserver(owner, attribute))
+        if ((_observer = AttributeNode::GetObserver(owner, attribute)))
         {
             return true;
         }
