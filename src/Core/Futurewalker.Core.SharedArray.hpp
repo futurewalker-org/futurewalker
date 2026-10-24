@@ -323,6 +323,9 @@ private:
     ///
     auto EnsureMutableBufferForSize(SizeType requiredSize, Bool const allowGeometricGrowth) -> Pointer<BufferType>
     {
+        // Set some initial capacity to avoid frequent allocations for small arrays.
+        constexpr auto minCapacity = SizeType(4);
+
         auto const size = _buffer ? _buffer->GetSize() : 0;
         if (requiredSize < size)
         {
@@ -342,7 +345,7 @@ private:
             auto requiredCapacity = requiredSize;
             if (allowGeometricGrowth)
             {
-                requiredCapacity = capacity == 0 ? 1 : capacity;
+                requiredCapacity = SizeType::Max(minCapacity, capacity);
                 while (requiredSize > requiredCapacity)
                 {
                     requiredCapacity *= 2;
@@ -363,7 +366,12 @@ private:
         }
         else
         {
-            _buffer = BufferType::Create(requiredSize);
+            auto requiredCapacity = requiredSize;
+            if (allowGeometricGrowth)
+            {
+                requiredCapacity = SizeType::Max(minCapacity, requiredSize);
+            }
+            _buffer = BufferType::Create(requiredCapacity);
         }
         return _buffer;
     }
