@@ -1,4 +1,4 @@
-include(./vs2022_x86_64.profile)
+include(./vs2026_x86_64.profile)
 
 [settings]
 compiler.runtime=dynamic
