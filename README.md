@@ -1,5 +1,6 @@
 # Futurewalker
 
+[![windows-2026](https://github.com/futurewalker-org/futurewalker/actions/workflows/windows-2026.yml/badge.svg?event=push)](https://github.com/futurewalker-org/futurewalker/actions/workflows/windows-2026.yml)
 [![windows-2022](https://github.com/futurewalker-org/futurewalker/actions/workflows/windows-2022.yml/badge.svg?event=push)](https://github.com/futurewalker-org/futurewalker/actions/workflows/windows-2022.yml)
 [![macos-26](https://github.com/futurewalker-org/futurewalker/actions/workflows/macos-26.yml/badge.svg?event=push)](https://github.com/futurewalker-org/futurewalker/actions/workflows/macos-26.yml)
 

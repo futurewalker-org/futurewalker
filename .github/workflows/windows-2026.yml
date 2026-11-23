@@ -1,0 +1,9 @@
+name: windows-2026
+run-name: windows-2026
+on: [push]
+jobs:
+  build:
+    uses: ./.github/workflows/main.yml
+    with:
+      runs-on: windows-2025-vs2026
+      profile: ./conan/vs2026_x86_64_Debug.profile
