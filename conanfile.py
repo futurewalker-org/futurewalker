@@ -9,16 +9,17 @@ class Futurewalker(ConanFile):
     generators = "CMakeDeps"
 
     def requirements(self):
-        self.requires("boost/[1.87.0]")
-        self.requires("catch2/[3.8.0]")
-        self.requires("fmt/[11.1.3]")
+        self.requires("boost/[1.91.0]", options={"without_cobalt":True})
+        self.requires("catch2/[3.16.1]")
+        self.requires("fmt/[12.2.0]")
         self.requires("xerces-c/[3.3.0]")
 
         if self.settings.os == "Windows":
-            self.requires("icu/[74.2]")
-            self.requires("skia/[145.20260211.0]", options={"use_direct3d":True, "enable_win_unicode":True})
+            self.requires("expat/[2.7.5]")
+            self.requires("icu/[79.1]")
+            self.requires("skia/[146.20260704.0]", options={"use_direct3d":True, "enable_win_unicode":True})
         elif self.settings.os == "Macos":
-            self.requires("icu/[74.2]", options={"data_packaging": "library"})
+            self.requires("icu/[79.1]", options={"data_packaging": "library"})
             self.requires("skia/[145.20260211.0]", options={"use_metal":True})
         else:
             self.requires("skia/[145.20260211.0]")
