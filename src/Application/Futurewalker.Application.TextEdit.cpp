@@ -544,9 +544,13 @@ auto TextEdit::InternalUpdateTextCache() -> void
     {
         if (breakIterator.GetCurrentBreakCategory() == LineBreakIterator::BreakCategory::Hard)
         {
+            auto const originalLength = *nextIndex - prevIndex;
             auto const lineText = StringFunction::StripTrailingBreaks(textString, prevIndex, *nextIndex);
-            textCache.lines.emplace_back(CodeUnit(prevIndex), lineText);
-            prevIndex = *nextIndex;
+            if (lineText.GetSize() != originalLength)
+            {
+                textCache.lines.emplace_back(CodeUnit(prevIndex), lineText);
+                prevIndex = *nextIndex;
+            }
         }
     }
     auto const lineText = StringFunction::StripTrailingBreaks(textString, prevIndex, textString.GetEnd());

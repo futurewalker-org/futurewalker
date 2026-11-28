@@ -596,7 +596,7 @@ auto TextView::UpdateLayoutCache(Dp const maxWidth) -> void
         auto const fontSize = GetFontSize();
         auto const fontSmoothing = GetFontSmoothing();
         auto const text = GetText();
-        if (fontSize > 0 && !text.IsEmpty())
+        if (fontSize > 0)
         {
             auto breakIterator = LineBreakIterator("en-US");
             breakIterator.SetText(text);
@@ -657,7 +657,27 @@ auto TextView::UpdateLayoutCache(Dp const maxWidth) -> void
                     prevIndex = *nextIndex;
                     continue;
                 }
-                break;
+                else
+                {
+                    if (0 < prevIndex)
+                    {
+                        auto lastChar = char32_t();
+                        if (text.GetChar(text.GetPrev(prevIndex), lastChar))
+                        {
+                            if (!UnicodeFunction::IsBreak(lastChar))
+                            {
+                                // If the last break is from EOT, we should not insert an empty line.
+                                break;
+                            }
+                        }
+                    }
+                    auto const fontMetrics = GetFontMetrics();
+                    shapedTextsHeight += fontMetrics.ascent + fontMetrics.descent + fontMetrics.leading;
+                    auto const emptyLine = Graphics::ShapedText::Line();
+                    auto shapedLine = Graphics::ShapedText({&emptyLine, 1});
+                    shapedTexts.push_back(std::move(shapedLine));
+                    break;
+                }
             }
             _shapedTexts = std::move(shapedTexts);
             _shapedTextsIntrinsicWidth = shapedTextWrapped ? Dp::Infinity() : shapedTextsIntrinsicWidth;
