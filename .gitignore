@@ -4,4 +4,5 @@ MODULE.bazel.lock
 .vscode
 .clwb
 .aswb
+.DS_Store
 CMakeUserPresets.json
