@@ -235,6 +235,7 @@ TEST_CASE("SharedArray PushBack is self-aliasing safe")
     SECTION("PushBack(GetValueAt(0)) while full triggers a growth reallocation")
     {
         SharedArray<MovePoison> a;
+        a.Reserve(1);
         a.PushBack(MovePoison(100));
 
         // A single element fills the smallest buffer, so the next PushBack must grow.
@@ -250,6 +251,7 @@ TEST_CASE("SharedArray PushBack is self-aliasing safe")
     SECTION("Self-alias of a later element while full")
     {
         SharedArray<MovePoison> a;
+        a.Reserve(2);
         a.PushBack(MovePoison(1));
         a.PushBack(MovePoison(2)); // capacity now 2, size 2 -> full
 
