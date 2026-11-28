@@ -20,9 +20,9 @@ class Futurewalker(ConanFile):
             self.requires("skia/[146.20260704.0]", options={"use_direct3d":True, "enable_win_unicode":True})
         elif self.settings.os == "Macos":
             self.requires("icu/[79.1]", options={"data_packaging": "library"})
-            self.requires("skia/[145.20260211.0]", options={"use_metal":True})
+            self.requires("skia/[146.20260704.0]", options={"use_metal":True})
         else:
-            self.requires("skia/[145.20260211.0]")
+            self.requires("skia/[146.20260704.0]")
             
     def validate_build(self):
         check_min_cppstd(self, "23")

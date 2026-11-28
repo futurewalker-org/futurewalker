@@ -308,8 +308,10 @@ TEST_CASE("SharedArray element lifetimes")
     }
 }
 
+#if defined(_MSC_VER)
 #pragma warning(push)
 #pragma warning(disable:4324)
+#endif
 TEST_CASE("SharedArray over-aligned element")
 {
     struct alignas(64) Over
@@ -324,4 +326,6 @@ TEST_CASE("SharedArray over-aligned element")
     REQUIRE(reinterpret_cast<std::uintptr_t>(a.GetValues().data()) % 64 == 0);
     REQUIRE(a.GetValueAt(1).value == 2);
 }
+#if defined(_MSC_VER)
 #pragma warning(pop)
+#endif
