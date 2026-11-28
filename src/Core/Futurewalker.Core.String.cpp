@@ -164,7 +164,9 @@ auto String::IsEmpty() const noexcept -> Bool
 ///
 /// @brief Get index of first character.
 ///
-auto String::GetBegin() const -> IndexType
+/// @return IndexType(0)
+///
+auto String::GetBegin() const noexcept -> IndexType
 {
     return IndexType(0);
 }
@@ -172,7 +174,17 @@ auto String::GetBegin() const -> IndexType
 ///
 /// @brief Get index of one past last character.
 ///
-auto String::GetEnd() const -> IndexType
+/// @return GetSize()
+///
+auto String::GetEnd() const noexcept -> IndexType
+{
+    return GetSize();
+}
+
+///
+/// @brief Get size of the string in code units.
+///
+auto String::GetSize() const noexcept -> IndexType
 {
     return IndexType(_data.GetSize());
 }
