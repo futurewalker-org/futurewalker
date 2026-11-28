@@ -1045,6 +1045,11 @@ static auto SetPointerMotionEventParameter(NSEvent* event, auto& motionEvent, au
         [_window setTitlebarAppearsTransparent:YES];
         [_window setLevel:NSNormalWindowLevel];
 
+        if (!options.hasFrame)
+        {
+            [_window setHasShadow:NO];
+        }
+
         if (options.backgroundStyle == WindowBackgroundStyle::System)
         {
             [_window setBackgroundColor:nil];
