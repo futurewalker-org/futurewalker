@@ -32,11 +32,11 @@ public:
     /// @brief Copy constructor.
     ///
     SharedArray(SharedArray const& other) noexcept
-      : _buffer {other._buffer}
     {
-        if (_buffer)
+        if (other._buffer && other._buffer->GetSize() > 0)
         {
-            _buffer->Retain();
+            other._buffer->Retain();
+            _buffer = other._buffer;
         }
     }
 
@@ -59,13 +59,14 @@ public:
             if (_buffer)
             {
                 _buffer->Release();
+                _buffer = nullptr;
             }
 
-            if (other._buffer)
+            if (other._buffer && other._buffer->GetSize() > 0)
             {
                 other._buffer->Retain();
+                _buffer = other._buffer;
             }
-            _buffer = other._buffer;
         }
         return *this;
     }
