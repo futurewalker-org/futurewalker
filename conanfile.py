@@ -19,6 +19,7 @@ class Futurewalker(ConanFile):
             self.requires("icu/[79.1]")
             self.requires("skia/[146.20260704.0]", options={"use_direct3d":True, "enable_win_unicode":True})
         elif self.settings.os == "Macos":
+            self.requires("libjpeg-turbo/[3.1.4.1]") # 3.2.x contains _z_errmsg which conflicts with zlib
             self.requires("icu/[79.1]", options={"data_packaging": "library"})
             self.requires("skia/[146.20260704.0]", options={"use_metal":True})
         else:
