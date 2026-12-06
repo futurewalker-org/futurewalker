@@ -37,11 +37,6 @@ auto AttributeSlot::GetOwner() -> Shared<AttributeNode>
     return _owner.Lock();
 }
 
-auto AttributeSlot::GetEventReceiver() -> EventReceiver&
-{
-    return _eventReceiver;
-}
-
 auto AttributeSlot::AddUpdateNumber(UInt64 const number) -> void
 {
     if (std::find(_updateNumbers.begin(), _updateNumbers.end(), number) == _updateNumbers.end())
@@ -62,14 +57,14 @@ auto AttributeSlot::RemoveUpdateNumber(UInt64 const number) -> Bool
     return false;
 }
 
-auto AttributeSlot::GetCacheUpdateNumber() const -> UInt64
+auto AttributeSlot::GetMarkUpdateNumber() const -> UInt64
 {
-    return _cacheUpdateNumber;
+    return _markUpdateNumber;
 }
 
-auto AttributeSlot::SetCacheUpdateNumber(UInt64 const number) -> void
+auto AttributeSlot::SetMarkUpdateNumber(UInt64 const number) -> void
 {
-    _cacheUpdateNumber = number;
+    _markUpdateNumber = number;
 }
 
 auto AttributeSlot::GetRewireUpdateNumber() const -> UInt64
@@ -80,21 +75,6 @@ auto AttributeSlot::GetRewireUpdateNumber() const -> UInt64
 auto AttributeSlot::SetRewireUpdateNumber(UInt64 number) -> void
 {
     _rewireUpdateNumber = number;
-}
-
-auto AttributeSlot::HasEventConnection() const -> Bool
-{
-    return _eventReceiver.HasConnection();
-}
-
-auto AttributeSlot::GetValueChanged() const -> Bool
-{
-    return _valueChanged;
-}
-
-auto AttributeSlot::SetValueChanged(Bool const changed) -> void
-{
-    _valueChanged = changed;
 }
 
 auto AttributeSlot::SetOwner(Shared<AttributeNode> owner) -> void
@@ -142,34 +122,45 @@ auto AttributeSlot::GetReferenceCache() const -> boost::container::small_vector<
     return _referenceCache;
 }
 
-auto AttributeSlot::SetReferenceCache(std::span<StaticAttributeBaseRef const> const references) -> Bool
-{
-    if (!std::ranges::equal(_referenceCache, references, [](auto l, auto r) { return l.GetPointer() == r.GetPointer(); }))
-    {
-        _referenceCache.assign(references.begin(), references.end());
-        return true;
-    }
-    return false;
-}
-
-auto AttributeSlot::ClearReferenceCache() -> void
-{
-    _referenceCache.clear();
-}
-
 auto AttributeSlot::GetComputeFunctionCache() const -> AttributeComputeFunction const&
 {
     return _computeFunctionCache;
 }
 
-auto AttributeSlot::SetComputeFunctionCache(AttributeComputeFunction const& computeFunction) -> Bool
+auto AttributeSlot::GetReferenceKindCache() const -> StaticAttributeReferenceKind
 {
+    return _referenceKindCache;
+}
+
+auto AttributeSlot::SetFunctionCache(AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references, StaticAttributeReferenceKind const referenceKind) -> Bool
+{
+    auto result = False;
+
     if (_computeFunctionCache != computeFunction)
     {
         _computeFunctionCache = computeFunction;
-        return true;
+        result = true;
     }
-    return false;
+
+    if (!std::ranges::equal(_referenceCache, references, [](auto l, auto r) { return l.GetPointer() == r.GetPointer(); }))
+    {
+        _referenceCache.assign(references.begin(), references.end());
+        result = true;
+    }
+
+    if (_referenceKindCache != referenceKind)
+    {
+        _referenceKindCache = referenceKind;
+        result = true;
+    }
+    return result;
+}
+
+auto AttributeSlot::ClearFunctionCache() -> void
+{
+    _computeFunctionCache = {};
+    _referenceCache.clear();
+    _referenceKindCache = {};
 }
 
 auto AttributeSlot::GetReferences() -> boost::container::small_vector<StaticAttributeBaseRef, 4> const&
@@ -182,17 +173,41 @@ auto AttributeSlot::GetComputeFunction() const -> AttributeComputeFunction const
     return _computeFunction;
 }
 
-auto AttributeSlot::SetValue(AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references) -> void
+auto AttributeSlot::GetReferenceKind() const -> StaticAttributeReferenceKind
 {
-    FW_DEBUG_ASSERT(computeFunction);
-    _computeFunction = computeFunction;
-    _references.assign(references.begin(), references.end());
+    return _referenceKind;
 }
 
-auto AttributeSlot::ClearValue() -> void
+auto AttributeSlot::SetFunction(AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references, StaticAttributeReferenceKind const referenceKind) -> Bool
+{
+    FW_DEBUG_ASSERT(computeFunction);
+    auto result = False;
+
+    if (_computeFunction != computeFunction)
+    {
+        _computeFunction = computeFunction;
+        result = true;
+    }
+
+    if (!std::ranges::equal(_references, references, [](auto l, auto r) { return l.GetPointer() == r.GetPointer(); }))
+    {
+        _references.assign(references.begin(), references.end());
+        result = true;
+    }
+
+    if (_referenceKind != referenceKind)
+    {
+        _referenceKind = referenceKind;
+        result = true;
+    }
+    return result;
+}
+
+auto AttributeSlot::ClearFunction() -> void
 {
     _computeFunction = {};
     _references.clear();
+    _referenceKind = StaticAttributeReferenceKind::Direct;
 }
 
 auto AttributeSlot::GetValueDependentSlots() const -> SharedArray<Weak<AttributeSlot>>
@@ -202,6 +217,32 @@ auto AttributeSlot::GetValueDependentSlots() const -> SharedArray<Weak<Attribute
 
 auto AttributeSlot::SetValueDependentSlots(std::span<Shared<AttributeSlot> const> const slots) -> void
 {
+    if (_valueDependentSlots.GetSize() == std::ssize(slots))
+    {
+        auto const isEqual = [&] {
+            for (auto i = SInt64(0); i < _valueDependentSlots.GetSize(); ++i)
+            {
+                if (auto const slot = _valueDependentSlots.GetValueAt(i).Lock())
+                {
+                    if (slots[static_cast<size_t>(i)] != slot)
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            return true;
+        }();
+
+        if (isEqual)
+        {
+            return;
+        }
+    }
+
     DetachFromValueDependentSlots();
 
     _valueDependentSlots.Reserve(std::ssize(slots));
@@ -318,17 +359,15 @@ auto AttributeSlot::Reset() -> void
     FW_DEBUG_ASSERT(_valueDependentSlots.IsEmpty());
     FW_DEBUG_ASSERT(_valueDependantSlots.IsEmpty());
 
-    ClearValue();
     ClearValueCache();
-    ClearReferenceCache();
+    ClearFunction();
+    ClearFunctionCache();
     _owner = nullptr;
     _updateNumbers.clear();
-    _valueChanged = false;
     _sourceDependentSlot.Reset();
     _sourceDependantSlots.Clear();
     _valueDependentSlots.Clear();
     _valueDependantSlots.Clear();
-    _eventReceiver.DisconnectAll();
 }
 
 auto AttributeSlot::SetSelf(Shared<AttributeSlot> const& self) -> void

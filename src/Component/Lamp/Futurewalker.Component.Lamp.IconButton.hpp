@@ -32,16 +32,10 @@ public:
 protected:
     auto Initialize() -> void override;
     auto ReceiveEvent(Event<>& event) -> Bool;
-    auto ReceiveAttributeEvent(Event<>& event) -> Bool;
 
 private:
     Shared<PaddingView> _paddingView;
     Shared<ButtonView> _buttonView;
-    AttributeAccessor<Dp> _iconSize;
-    AttributeAccessor<RGBAColor> _iconColor;
-    AttributeAccessor<Channel> _iconAlpha;
-    AttributeAccessor<RGBAColor> _iconDisabledColor;
-    AttributeAccessor<Channel> _iconDisabledAlpha;
 };
 }
 }

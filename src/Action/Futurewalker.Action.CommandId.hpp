@@ -13,6 +13,6 @@ namespace FW_EXPORT
 {
 class Command;
 using CommandId = Identifier<UInt64, Command>;
-using UniqueCommandId = UniqueIdentifier<Command>;
+using UniqueCommandId = UniqueIdentifier<UInt64, Command>;
 }
 }

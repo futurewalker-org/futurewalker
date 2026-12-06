@@ -7,7 +7,7 @@ namespace FW_DETAIL_NS
 ///
 /// @brief
 ///
-auto AttributeEvent::ValueChanged::GetId() const -> AttributeId
+auto AttributeEvent::Invalidated::GetId() const -> AttributeId
 {
     return _id;
 }
@@ -17,7 +17,7 @@ auto AttributeEvent::ValueChanged::GetId() const -> AttributeId
 ///
 /// @param id
 ///
-auto AttributeEvent::ValueChanged::SetId(AttributeId const& id) -> void
+auto AttributeEvent::Invalidated::SetId(AttributeId const& id) -> void
 {
     _id = id;
 }

@@ -659,9 +659,9 @@ auto Window::ReceiveInputEvent(Event<>& event) -> Bool
 ///
 auto Window::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
-        if (event.As<AttributeEvent::ValueChanged>()->GetId() == _backgroundColor.GetAttributeId())
+        if (event.As<AttributeEvent::Invalidated>()->GetId() == _backgroundColor.GetAttributeId())
         {
             UpdateBackgroundColor();
         }

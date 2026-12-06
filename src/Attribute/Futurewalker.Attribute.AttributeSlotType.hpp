@@ -9,5 +9,4 @@
 namespace FW_DETAIL_NS
 {
 class AttributeSlot;
-using AttributeSlotMap = HashMap<AttributeId, Shared<AttributeSlot>>;
 }

@@ -12,17 +12,23 @@ namespace FW_DETAIL_NS
 ///
 /// @param value
 ///
-StaticAttributeBase::StaticAttributeBase(Pointer<char const> str, AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references)
+StaticAttributeBase::StaticAttributeBase(
+  Pointer<char const> str,
+  AttributeComputeFunction const& computeFunction,
+  std::span<StaticAttributeBaseRef const> const references,
+  StaticAttributeReferenceKind const referenceKind)
   : _name {str}
   , _computeFunction {computeFunction}
   , _references {references.begin(), references.end()}
+  , _referenceKind {referenceKind}
 {
     FW_DEBUG_ASSERT(_computeFunction);
 }
 #else
-StaticAttributeBase::StaticAttributeBase(AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references)
+StaticAttributeBase::StaticAttributeBase(AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references, StaticAttributeReferenceKind const referenceKind)
   : _computeFunction {computeFunction}
   , _references {references.begin(), references.end()}
+  , _referenceKind {referenceKind}
 {
     FW_DEBUG_ASSERT(_computeFunction);
 }
@@ -46,5 +52,10 @@ auto StaticAttributeBase::GetReferences() const noexcept -> boost::container::sm
 auto StaticAttributeBase::GetComputeFunction() const noexcept -> AttributeComputeFunction const&
 {
     return _computeFunction;
+}
+
+auto StaticAttributeBase::GetReferenceKind() const noexcept -> StaticAttributeReferenceKind
+{
+    return _referenceKind;
 }
 }

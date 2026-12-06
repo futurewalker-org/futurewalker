@@ -85,7 +85,7 @@ auto MenuItemView::Initialize() -> void
 
 auto MenuItemView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         UpdatePadding();
     }

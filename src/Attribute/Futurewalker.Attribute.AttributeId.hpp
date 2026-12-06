@@ -12,6 +12,6 @@ namespace FW_DETAIL_NS
 namespace FW_EXPORT
 {
 using AttributeId = Identifier<UInt64, AttributeValue>;
-using UniqueAttributeId = UniqueIdentifier<AttributeValue>;
+using UniqueAttributeId = UniqueIdentifier<UInt64, AttributeValue>;
 }
 }

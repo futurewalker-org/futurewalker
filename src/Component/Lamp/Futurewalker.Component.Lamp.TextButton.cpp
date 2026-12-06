@@ -102,18 +102,44 @@ auto TextButton::Initialize() -> void
     _buttonView->SetPressHighlightAlpha(TextButtonStyle::PressHighlightAlpha);
     _buttonView->SetCornerRadius(TextButtonStyle::CornerRadius);
 
-    _textColor.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextColor);
-    _disabledTextColor.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::DisabledTextColor);
-    _textFontSize.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextFontSize);
-    _textFontWeight.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextFontWeight);
-    _textFontWidth.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextFontWidth);
-    _textFontSlant.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextFontSlant);
-    _textFontFamily.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextFontFamily);
-    _textHorizontalAlignment.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextHorizontalAlignment);
-    _textVerticalAlignment.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextVerticalAlignment);
-    _textVerticalTrim.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::TextVerticalTrim);
-    _iconColor.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::IconColor);
-    _disabledIconColor.BindAndConnectAttribute(*this, &TextButton::ReceiveAttributeEvent, TextButtonStyle::DisabledIconColor);
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeTextColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeDisabledTextColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeIconColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeDisabledIconColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontSize, AttributeTextFontSizeCache, {0});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontWeight, AttributeTextFontWeightCache, {0});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontWidth, AttributeTextFontWidthCache, {0});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontSlant, AttributeTextFontSlantCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontFamily, AttributeTextFontFamilyCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(TextViewHorizontalAlignment, AttributeTextHorizontalAlignmentCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(TextViewVerticalAlignment, AttributeTextVerticalAlignmentCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(TextViewVerticalTrim, AttributeTextVerticalTrimCache, {});
+
+    AttributeNode::SetCache<AttributeTextColorCache>(*this, TextButtonStyle::TextColor);
+    AttributeNode::SetCache<AttributeDisabledTextColorCache>(*this, TextButtonStyle::DisabledTextColor);
+    AttributeNode::SetCache<AttributeIconColorCache>(*this, TextButtonStyle::IconColor);
+    AttributeNode::SetCache<AttributeDisabledIconColorCache>(*this, TextButtonStyle::DisabledIconColor);
+    AttributeNode::SetCache<AttributeTextFontSizeCache>(*this, TextButtonStyle::TextFontSize);
+    AttributeNode::SetCache<AttributeTextFontWeightCache>(*this, TextButtonStyle::TextFontWeight);
+    AttributeNode::SetCache<AttributeTextFontWidthCache>(*this, TextButtonStyle::TextFontWidth);
+    AttributeNode::SetCache<AttributeTextFontSlantCache>(*this, TextButtonStyle::TextFontSlant);
+    AttributeNode::SetCache<AttributeTextFontFamilyCache>(*this, TextButtonStyle::TextFontFamily);
+    AttributeNode::SetCache<AttributeTextHorizontalAlignmentCache>(*this, TextButtonStyle::TextHorizontalAlignment);
+    AttributeNode::SetCache<AttributeTextVerticalAlignmentCache>(*this, TextButtonStyle::TextVerticalAlignment);
+    AttributeNode::SetCache<AttributeTextVerticalTrimCache>(*this, TextButtonStyle::TextVerticalTrim);
+
+    AttributeNode::SetReference<TextViewStyle::Color>(*_buttonView, AttributeTextColorCache);
+    AttributeNode::SetReference<TextViewStyle::DisabledColor>(*_buttonView, AttributeDisabledTextColorCache);
+    AttributeNode::SetReference<TextViewStyle::FontSize>(*_buttonView, AttributeTextFontSizeCache);
+    AttributeNode::SetReference<TextViewStyle::FontWeight>(*_buttonView, AttributeTextFontWeightCache);
+    AttributeNode::SetReference<TextViewStyle::FontWidth>(*_buttonView, AttributeTextFontWidthCache);
+    AttributeNode::SetReference<TextViewStyle::FontSlant>(*_buttonView, AttributeTextFontSlantCache);
+    AttributeNode::SetReference<TextViewStyle::FontFamily>(*_buttonView, AttributeTextFontFamilyCache);
+    AttributeNode::SetReference<TextViewStyle::HorizontalAlignment>(*_buttonView, AttributeTextHorizontalAlignmentCache);
+    AttributeNode::SetReference<TextViewStyle::VerticalAlignment>(*_buttonView, AttributeTextVerticalAlignmentCache);
+    AttributeNode::SetReference<TextViewStyle::VerticalTrim>(*_buttonView, AttributeTextVerticalTrimCache);
+    AttributeNode::SetReference<IconViewStyle::Color>(*_buttonView, AttributeIconColorCache);
+    AttributeNode::SetReference<IconViewStyle::DisabledColor>(*_buttonView, AttributeDisabledIconColorCache);
 
     AddChildBack(_buttonView);
 
@@ -130,27 +156,6 @@ auto TextButton::ReceiveEvent(Event<>& event) -> Bool
             SendEvent(pressEvent);
         }
         return true;
-    }
-    return false;
-}
-
-auto TextButton::ReceiveAttributeEvent(Event<>& event) -> Bool
-{
-    if (event.Is<AttributeEvent::ValueChanged>())
-    {
-        // TODO: Implement cached attribute values so we don't have to do this manually.
-        AttributeNode::SetValue<TextViewStyle::Color>(*_buttonView, _textColor.GetValueOrDefault());
-        AttributeNode::SetValue<TextViewStyle::DisabledColor>(*_buttonView, _disabledTextColor.GetValueOrDefault());
-        AttributeNode::SetValue<TextViewStyle::FontSize>(*_buttonView, _textFontSize.GetValueOr(16));
-        AttributeNode::SetValue<TextViewStyle::FontWeight>(*_buttonView, _textFontWeight.GetValueOr(Graphics::FontWeight::Normal()));
-        AttributeNode::SetValue<TextViewStyle::FontWidth>(*_buttonView, _textFontWidth.GetValueOr(Graphics::FontWidth::Normal()));
-        AttributeNode::SetValue<TextViewStyle::FontSlant>(*_buttonView, _textFontSlant.GetValueOr(Graphics::FontSlant::Upright));
-        AttributeNode::SetValue<TextViewStyle::FontFamily>(*_buttonView, _textFontFamily.GetValueOrDefault());
-        AttributeNode::SetValue<TextViewStyle::HorizontalAlignment>(*_buttonView, _textHorizontalAlignment.GetValueOr(TextViewHorizontalAlignment::Center));
-        AttributeNode::SetValue<TextViewStyle::VerticalAlignment>(*_buttonView, _textVerticalAlignment.GetValueOr(TextViewVerticalAlignment::Middle));
-        AttributeNode::SetValue<TextViewStyle::VerticalTrim>(*_buttonView, _textVerticalTrim.GetValueOr(TextViewVerticalTrim::CapHeight));
-        AttributeNode::SetValue<IconViewStyle::Color>(*_buttonView, _iconColor.GetValueOrDefault());
-        AttributeNode::SetValue<IconViewStyle::DisabledColor>(*_buttonView, _disabledIconColor.GetValueOrDefault());
     }
     return false;
 }

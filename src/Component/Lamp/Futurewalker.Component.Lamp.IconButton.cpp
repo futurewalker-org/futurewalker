@@ -72,11 +72,23 @@ auto IconButton::Initialize() -> void
     _buttonView->SetPressHighlightAlpha(IconButtonStyle::PressHighlightAlpha);
     _buttonView->SetCornerRadius(IconButtonStyle::CornerRadius);
 
-    _iconSize.BindAndConnectAttribute(*this, &IconButton::ReceiveAttributeEvent, IconButtonStyle::IconSize);
-    _iconColor.BindAndConnectAttribute(*this, &IconButton::ReceiveAttributeEvent, IconButtonStyle::IconColor);
-    _iconAlpha.BindAndConnectAttribute(*this, &IconButton::ReceiveAttributeEvent, IconButtonStyle::IconAlpha);
-    _iconDisabledColor.BindAndConnectAttribute(*this, &IconButton::ReceiveAttributeEvent, IconButtonStyle::IconDisabledColor);
-    _iconDisabledAlpha.BindAndConnectAttribute(*this, &IconButton::ReceiveAttributeEvent, IconButtonStyle::IconDisabledAlpha);
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Dp, AttributeIconSizeCache, {0});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeIconColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Channel, AttributeIconAlphaCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeIconDisabledColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Channel, AttributeIconDisabledAlphaCache, {});
+
+    AttributeNode::SetCache<AttributeIconSizeCache>(*this, IconButtonStyle::IconSize);
+    AttributeNode::SetCache<AttributeIconColorCache>(*this, IconButtonStyle::IconColor);
+    AttributeNode::SetCache<AttributeIconAlphaCache>(*this, IconButtonStyle::IconAlpha);
+    AttributeNode::SetCache<AttributeIconDisabledColorCache>(*this, IconButtonStyle::IconDisabledColor);
+    AttributeNode::SetCache<AttributeIconDisabledAlphaCache>(*this, IconButtonStyle::IconDisabledAlpha);
+
+    AttributeNode::SetReference<IconViewStyle::Size>(*_buttonView, AttributeIconSizeCache);
+    AttributeNode::SetReference<IconViewStyle::Color>(*_buttonView, AttributeIconColorCache);
+    AttributeNode::SetReference<IconViewStyle::Alpha>(*_buttonView, AttributeIconAlphaCache);
+    AttributeNode::SetReference<IconViewStyle::DisabledColor>(*_buttonView, AttributeIconDisabledColorCache);
+    AttributeNode::SetReference<IconViewStyle::DisabledAlpha>(*_buttonView, AttributeIconDisabledAlphaCache);
 
     AddChildBack(_buttonView);
 
@@ -93,20 +105,6 @@ auto IconButton::ReceiveEvent(Event<>& event) -> Bool
             SendEvent(pressEvent);
         }
         return true;
-    }
-    return false;
-}
-
-auto IconButton::ReceiveAttributeEvent(Event<>& event) -> Bool
-{
-    if (event.Is<AttributeEvent::ValueChanged>())
-    {
-        // TODO: Implement cached attribute values so we don't have to do this manually.
-        AttributeNode::SetValue<IconViewStyle::Size>(*_buttonView, _iconSize.GetValueOr(0));
-        AttributeNode::SetValue<IconViewStyle::Color>(*_buttonView, _iconColor.GetValueOrDefault());
-        AttributeNode::SetValue<IconViewStyle::Alpha>(*_buttonView, _iconAlpha.GetValueOrDefault());
-        AttributeNode::SetValue<IconViewStyle::DisabledColor>(*_buttonView, _iconDisabledColor.GetValueOrDefault());
-        AttributeNode::SetValue<IconViewStyle::DisabledAlpha>(*_buttonView, _iconDisabledAlpha.GetValueOrDefault());
     }
     return false;
 }

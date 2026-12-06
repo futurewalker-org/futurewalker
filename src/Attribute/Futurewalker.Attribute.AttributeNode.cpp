@@ -2,7 +2,7 @@
 
 #include "Futurewalker.Attribute.AttributeNode.hpp"
 #include "Futurewalker.Attribute.AttributeEvent.hpp"
-#include "Futurewalker.Attribute.AttributeSlotCache.hpp"
+#include "Futurewalker.Attribute.AttributeSlotMap.hpp"
 
 #include "Futurewalker.Event.EventReceiver.hpp"
 
@@ -38,7 +38,7 @@ auto AttributeNode::Make() -> Shared<AttributeNode>
 ///
 AttributeNode::AttributeNode(PassKey<AttributeNode>)
 {
-    _slotCache = AttributeSlotCache::GetSharedInstance();
+    _slotMap = AttributeSlotMap::GetSharedInstance();
 }
 
 ///
@@ -54,10 +54,13 @@ AttributeNode::~AttributeNode()
         }
 
         auto const updateNumber = GetNextUpdateNumber();
-        auto notifySlots = std::vector<Weak<AttributeSlot>>();
-        auto slots = std::move(_slots);
-        for (auto const& [id, slot] : slots)
+        auto notifySlots = GetTemporaryNotifySlotArray();
+        auto slotIds = _slotMap->GetAttributes(_id);
+        auto slots = std::vector<Shared<AttributeSlot>>();
+        slots.reserve(slotIds.size());
+        for (auto const& id : slotIds)
         {
+            auto slot = _slotMap->RemoveSlot(_id, id);
             // Detach dependencies for later recycling.
             slot->DetachFromSourceDependentSlot();
             slot->DetachFromValueDependentSlots();
@@ -74,17 +77,12 @@ AttributeNode::~AttributeNode()
 
                             if (auto const nodeParent = node->GetParent())
                             {
-                                if (auto const sourceSlot = nodeParent->ResolveSource(dependantSlot->GetDescription(), updateNumber, notifySlots))
+                                if (auto const sourceSlot = nodeParent->ResolveSource(dependantSlot->GetDescription(), updateNumber))
                                 {
                                     dependantSlot->SetSourceDependentSlot(sourceSlot);
                                 }
                             }
-                            
-                            auto const cacheUpdateNumber = GetNextUpdateNumber();
-                            if (node->UpdateSlotCacheRecursive(*dependantSlot, UpdateFlag::Full, cacheUpdateNumber, updateNumber, notifySlots) || dependantSlot->GetValueChanged())
-                            {
-                                notifySlots.push_back(dependantSlot);
-                            }
+                            node->InvalidateSlot(dependantSlot, updateNumber, true, &notifySlots);
                         }
                     }
                 }
@@ -97,24 +95,21 @@ AttributeNode::~AttributeNode()
                     {
                         if (auto const node = valueDependantSlot->GetOwner())
                         {
-                            auto const cacheUpdateNumber = GetNextUpdateNumber();
-                            if (node->UpdateSlotCacheRecursive(*valueDependantSlot, UpdateFlag::Full, cacheUpdateNumber, updateNumber, notifySlots) || valueDependantSlot->GetValueChanged())
-                            {
-                                notifySlots.push_back(valueDependantSlot);
-                            }
+                            node->InvalidateSlot(valueDependantSlot, updateNumber, true, &notifySlots);
                         }
                     }
                 }
             }
+            slots.push_back(std::move(slot));
         }
 
-        for (auto& [_, slot] : slots)
+        for (auto& slot : slots)
         {
-            _slotCache->RecycleSlot(std::move(slot));
+            _slotMap->RecycleSlot(std::move(slot));
         }
         slots.clear();
-        NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
-        notifySlots.clear();
+        NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
+        notifySlots.Clear();
 
         _children.clear();
     }
@@ -149,21 +144,17 @@ auto AttributeNode::AddChild(Shared<AttributeNode> const& child) -> void
     child->_parent = _self;
 
     auto const updateNumber = GetNextUpdateNumber();
-    auto notifySlots = std::vector<Weak<AttributeSlot>>();
+    auto notifySlots = GetTemporaryNotifySlotArray();
 
     // Walk through child slots and rewire each slot.
     // For each iteration, the slot itself and its value dependant slots may be erased.
-    // We assume `it` will not be invalidated unless the element itself is erased from the container.
-    auto it = child->_slots.begin();
-    while (it != child->_slots.end())
+    auto const slots = _slotMap->GetAttributes(child->_id);
+    for (auto const& id : slots)
     {
-        if (!RewireSlotOnAddChildAtIterator(it, child, updateNumber, notifySlots))
-        {
-            ++it;
-        }
+        RewireSlotOnAddChildAtIterator(id, child, updateNumber, notifySlots);
     }
 
-    NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
+    NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
 }
 
 ///
@@ -188,10 +179,11 @@ auto AttributeNode::RemoveChild(Shared<AttributeNode> const& child) -> void
         while (parent)
         {
             auto const updateNumber = GetNextUpdateNumber();
-            auto const slots = std::vector(std::from_range, parent->_slots);
-            auto notifySlots = std::vector<Weak<AttributeSlot>>();
-            for (auto const& [id, slot] : slots)
+            auto const slots = _slotMap->GetAttributes(parent->_id);
+            auto notifySlots = GetTemporaryNotifySlotArray();
+            for (auto const& id : slots)
             {
+                auto slot = _slotMap->FindSlot(parent->_id, id);
                 {
                     auto const sourceDependantSlots = slot->GetSourceDependantSlots();
                     for (auto i = SInt64(0); i < sourceDependantSlots.GetSize(); ++i)
@@ -206,17 +198,12 @@ auto AttributeNode::RemoveChild(Shared<AttributeNode> const& child) -> void
 
                                     if (auto const nodeParent = node->GetParent())
                                     {
-                                        if (auto const sourceSlot = nodeParent->ResolveSource(dependantSlot->GetDescription(), updateNumber, notifySlots))
+                                        if (auto const sourceSlot = nodeParent->ResolveSource(dependantSlot->GetDescription(), updateNumber))
                                         {
                                             dependantSlot->SetSourceDependentSlot(sourceSlot);
                                         }
                                     }
-
-                                    auto const cacheUpdateNumber = GetNextUpdateNumber();
-                                    if (node->UpdateSlotCacheRecursive(*dependantSlot, UpdateFlag::Full, cacheUpdateNumber, updateNumber, notifySlots) || dependantSlot->GetValueChanged())
-                                    {
-                                        notifySlots.push_back(dependantSlot);
-                                    }
+                                    node->InvalidateSlot(dependantSlot, updateNumber, true, &notifySlots);
                                 }
                             }
                         }
@@ -232,11 +219,7 @@ auto AttributeNode::RemoveChild(Shared<AttributeNode> const& child) -> void
                             {
                                 if (node != parent && !parent->IsAncestorOf(node))
                                 {
-                                    auto const cacheUpdateNumber = GetNextUpdateNumber();
-                                    if (node->UpdateSlotCacheRecursive(*valueDependantSlot, UpdateFlag::Full, cacheUpdateNumber, updateNumber, notifySlots) || valueDependantSlot->GetValueChanged())
-                                    {
-                                        notifySlots.push_back(valueDependantSlot);
-                                    }
+                                    node->InvalidateSlot(valueDependantSlot, updateNumber, true, &notifySlots);
                                 }
                             }
                         }
@@ -244,7 +227,7 @@ auto AttributeNode::RemoveChild(Shared<AttributeNode> const& child) -> void
                 }
             }
 
-            NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
+            NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
 
             parent = parent->GetParent();
         }
@@ -354,28 +337,27 @@ auto AttributeNode::IsAncestorOf(ReferenceArg<AttributeNode const> node) const -
 ///
 auto AttributeNode::AddAttributeSlot(StaticAttributeBaseRef description) -> Shared<AttributeSlot>
 {
-    auto const updateNumber = GetNextUpdateNumber();
-    auto notifySlots = std::vector<Weak<AttributeSlot>>();
-    auto result = AddAttributeSlotCore(description, updateNumber, notifySlots);
-    NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
-    return result;
-}
-
-///
-/// @brief Add attribute slot if not already exist.
-///
-/// @param description Reference to attribute description.
-///
-auto AttributeNode::AddAttributeSlotCore(StaticAttributeBaseRef description, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Shared<AttributeSlot>
-{
-    //FW_DEBUG_LOG_TRACE("AttributeNode::AddAttributeSlotCore");
     auto const id = description.Get().GetId();
     if (auto slot = FindAttributeSlot(id))
     {
         return slot;
     }
+    auto const updateNumber = GetNextUpdateNumber();
+    return AddAttributeSlotCore(description, updateNumber);
+}
 
-    if (auto const sourceSlot = ResolveSource(description, updateNumber, notifySlots))
+///
+/// @brief Add attribute slot.
+///
+/// @param description Reference to attribute description.
+///
+/// @note Assumes that the attribute slot for the given description does not already exist.
+///
+auto AttributeNode::AddAttributeSlotCore(StaticAttributeBaseRef description, UInt64 const updateNumber) -> Shared<AttributeSlot>
+{
+    FW_DEBUG_ASSERT(!FindAttributeSlot(description.Get().GetId()));
+
+    if (auto const sourceSlot = ResolveSource(description, updateNumber))
     {
         if (auto newSlot = InsertAttributeSlot(description))
         {
@@ -400,13 +382,8 @@ auto AttributeNode::AddAttributeSlotCore(StaticAttributeBaseRef description, UIn
                 newSlot->SetSourceDependentSlot(sourceSlot);
             }
 
-            auto const cacheUpdateNumber = GetNextUpdateNumber();
-            auto const updateFlags = Flags(UpdateFlag::Full);
-
-            if (UpdateSlotCacheRecursive(*newSlot, updateFlags, cacheUpdateNumber, updateNumber, notifySlots))
-            {
-                notifySlots.push_back(newSlot);
-            }
+            // No need to notify since this is a new slot.
+            InvalidateSlot(newSlot, updateNumber, false, nullptr);
 
             {
                 auto const valueDependantSlots = sourceSlot->GetValueDependantSlots();
@@ -416,9 +393,10 @@ auto AttributeNode::AddAttributeSlotCore(StaticAttributeBaseRef description, UIn
                     {
                         if (auto const owner = dependantSlot->GetOwner())
                         {
-                            if (owner->UpdateSlotCacheRecursive(*dependantSlot, updateFlags, cacheUpdateNumber, updateNumber, notifySlots))
+                            if (owner.GetPointer() == this || IsAncestorOf(owner))
                             {
-                                notifySlots.push_back(dependantSlot);
+                                // Adding new slot should not change the value of existing dependant slots.
+                                owner->InvalidateSlot(dependantSlot, updateNumber, false, nullptr);
                             }
                         }
                     }
@@ -432,25 +410,26 @@ auto AttributeNode::AddAttributeSlotCore(StaticAttributeBaseRef description, UIn
 }
 
 ///
-/// @brief Add attribute slot with attribute value.
+/// @brief Add attribute slot with attribute compute function.
 ///
 /// @param description Description of the attribute.
 /// @param computeFunction Compute function of the attribute.
 /// @param references References of the attribute.
 ///
-auto AttributeNode::AddAttributeSlotWithValue(StaticAttributeBaseRef description, AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references)
-  -> Shared<AttributeSlot>
+/// @note Assumes that the attribute slot for the given description does not already exist.
+///
+auto AttributeNode::AddAttributeSlotWithFunctionCore(
+  StaticAttributeBaseRef description,
+  AttributeComputeFunction const& computeFunction,
+  std::span<StaticAttributeBaseRef const> const references,
+  StaticAttributeReferenceKind const referenceKind) -> Shared<AttributeSlot>
 {
-    auto const id = description.Get().GetId();
-    if (auto slot = FindAttributeSlot(id))
-    {
-        FW_DEBUG_ASSERT(false);
-        return slot;
-    }
+    FW_DEBUG_ASSERT(!FindAttributeSlot(description.Get().GetId()));
 
+    auto const id = description.Get().GetId();
     if (auto newSlot = InsertAttributeSlot(description))
     {
-        newSlot->SetValue(computeFunction, references);
+        newSlot->SetFunction(computeFunction, references, referenceKind);
 
         auto const sourceSlot = FindAncestorAttributeSlot(id);
 
@@ -469,14 +448,9 @@ auto AttributeNode::AddAttributeSlotWithValue(StaticAttributeBaseRef description
             }
         }
 
-        auto const cacheUpdateNumber = GetNextUpdateNumber();
-        auto const updateFlags = Flags(UpdateFlag::Full);
         auto const updateNumber = GetNextUpdateNumber();
-        auto notifySlots = std::vector<Weak<AttributeSlot>>();
-        if (UpdateSlotCacheRecursive(*newSlot, updateFlags, cacheUpdateNumber, updateNumber, notifySlots))
-        {
-            notifySlots.push_back(newSlot);
-        }
+        auto notifySlots = GetTemporaryNotifySlotArray();
+        InvalidateSlot(newSlot, updateNumber, false, &notifySlots);
 
         if (sourceSlot)
         {
@@ -487,16 +461,12 @@ auto AttributeNode::AddAttributeSlotWithValue(StaticAttributeBaseRef description
                 {
                     if (auto const owner = dependantSlot->GetOwner())
                     {
-                        if (owner->UpdateSlotCacheRecursive(*dependantSlot, updateFlags, cacheUpdateNumber, updateNumber, notifySlots))
-                        {
-                            notifySlots.push_back(dependantSlot);
-                        }
+                        owner->InvalidateSlot(dependantSlot, updateNumber, true, &notifySlots);
                     }
                 }
             }
         }
-
-        NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
+        NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
         return newSlot;
     }
     FW_DEBUG_ASSERT(false);
@@ -513,26 +483,20 @@ auto AttributeNode::ResetAttributeSlot(StaticAttributeBaseRef description) -> vo
     auto const id = description.Get().GetId();
     if (auto const slot = FindAttributeSlot(id))
     {
-        slot->ClearValue();
+        slot->ClearFunction();
         slot->DetachFromSourceDependentSlot();
 
         auto const updateNumber = GetNextUpdateNumber();
-        auto notifySlots = std::vector<Weak<AttributeSlot>>();
+        auto notifySlots = GetTemporaryNotifySlotArray();
         if (auto const parent = GetParent())
         {
-            if (auto const sourceSlot = parent->ResolveSource(description, updateNumber, notifySlots))
+            if (auto const sourceSlot = parent->ResolveSource(description, updateNumber))
             {
                 slot->SetSourceDependentSlot(sourceSlot);
             }
         }
-
-        auto const cacheUpdateNumber = GetNextUpdateNumber();
-        if (UpdateSlotCacheRecursive(*slot, UpdateFlag::Full, cacheUpdateNumber, updateNumber, notifySlots))
-        {
-            notifySlots.push_back(slot);
-        }
-
-        NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
+        InvalidateSlot(slot, updateNumber, true, &notifySlots);
+        NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
     }
 }
 
@@ -544,24 +508,20 @@ auto AttributeNode::ResetAttributeSlot(StaticAttributeBaseRef description) -> vo
 ///
 auto AttributeNode::SetAttributeSlotValue(StaticAttributeBaseRef description, AttributeValue const& value) -> void
 {
-    auto const id = description.Get().GetId();
-    if (auto const slot = FindAttributeSlot(id))
+    if (auto const slot = FindAttributeSlot(description.Get().GetId()))
     {
-        slot->SetValue(AttributeComputeFunction::MakeValue(value), {});
-        slot->DetachFromSourceDependentSlot();
-
-        auto const cacheUpdateNumber = GetNextUpdateNumber();
-        auto const updateNumber = GetNextUpdateNumber();
-        auto notifySlots = std::vector<Weak<AttributeSlot>>();
-        if (UpdateSlotCacheRecursive(*slot, UpdateFlag::None, cacheUpdateNumber, updateNumber, notifySlots))
+        if (slot->SetFunction(AttributeComputeFunction::MakeValue(value), {}, StaticAttributeReferenceKind::Direct))
         {
-            notifySlots.push_back(slot);
+            slot->DetachFromSourceDependentSlot();
+            auto const updateNumber = GetNextUpdateNumber();
+            auto notifySlots = GetTemporaryNotifySlotArray();
+            InvalidateSlot(slot, updateNumber, true, &notifySlots);
+            NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
         }
-        NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
     }
     else
     {
-        AddAttributeSlotWithValue(description, AttributeComputeFunction::MakeValue(value), {});
+        AddAttributeSlotWithFunctionCore(description, AttributeComputeFunction::MakeValue(value), {}, {});
     }
 }
 
@@ -573,24 +533,47 @@ auto AttributeNode::SetAttributeSlotValue(StaticAttributeBaseRef description, At
 ///
 auto AttributeNode::SetAttributeSlotReference(StaticAttributeBaseRef description, StaticAttributeBaseRef const reference) -> void
 {
-    auto const id = description.Get().GetId();
-    if (auto slot = FindAttributeSlot(id))
+    auto constexpr computeFunction = [](std::span<AttributeValue const> const args) -> AttributeValue { return args[0]; };
+    if (auto slot = FindAttributeSlot(description.Get().GetId()))
     {
-        slot->SetValue(AttributeComputeFunction::MakeFunction([](std::span<AttributeValue const> const args) -> AttributeValue { return args[0]; }), {&reference, 1});
-        slot->DetachFromSourceDependentSlot();
-
-        auto const cacheUpdateNumber = GetNextUpdateNumber();
-        auto const updateNumber = GetNextUpdateNumber();
-        auto notifySlots = std::vector<Weak<AttributeSlot>>();
-        if (UpdateSlotCacheRecursive(*slot, UpdateFlag::None, cacheUpdateNumber, updateNumber, notifySlots))
+        if (slot->SetFunction(AttributeComputeFunction::MakeFunction(computeFunction), {&reference, 1}, StaticAttributeReferenceKind::Direct))
         {
-            notifySlots.push_back(slot);
+            slot->DetachFromSourceDependentSlot();
+            auto const updateNumber = GetNextUpdateNumber();
+            auto notifySlots = GetTemporaryNotifySlotArray();
+            InvalidateSlot(slot, updateNumber, true, &notifySlots);
+            NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
         }
-        NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
     }
     else
     {
-        AddAttributeSlotWithValue(description, AttributeComputeFunction::MakeFunction([](std::span<AttributeValue const> const args) -> AttributeValue { return args[0]; }), {&reference, 1});
+        AddAttributeSlotWithFunctionCore(description, AttributeComputeFunction::MakeFunction(computeFunction), {&reference, 1}, StaticAttributeReferenceKind::Direct);
+    }
+}
+
+///
+/// @brief 
+///
+/// @param description 
+/// @param reference 
+///
+auto AttributeNode::SetAttributeSlotCache(StaticAttributeBaseRef description, StaticAttributeBaseRef const reference) -> void
+{
+    auto constexpr computeFunction = [](std::span<AttributeValue const> const args) -> AttributeValue { return args[0]; };
+    if (auto slot = FindAttributeSlot(description.Get().GetId()))
+    {
+        if (slot->SetFunction(AttributeComputeFunction::MakeFunction(computeFunction), {&reference, 1}, StaticAttributeReferenceKind::Cache))
+        {
+            slot->DetachFromSourceDependentSlot();
+            auto const updateNumber = GetNextUpdateNumber();
+            auto notifySlots = GetTemporaryNotifySlotArray();
+            InvalidateSlot(slot, updateNumber, true, &notifySlots);
+            NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
+        }
+    }
+    else
+    {
+        AddAttributeSlotWithFunctionCore(description, AttributeComputeFunction::MakeFunction(computeFunction), {&reference, 1}, StaticAttributeReferenceKind::Cache);
     }
 }
 
@@ -601,28 +584,23 @@ auto AttributeNode::SetAttributeSlotReference(StaticAttributeBaseRef description
 /// @param computeFunction
 /// @param references
 ///
-auto AttributeNode::SetAttributeComputeFunction(StaticAttributeBaseRef description, AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references)
-  -> void
+auto AttributeNode::SetAttributeComputeFunction(StaticAttributeBaseRef description, AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references) -> void
 {
-    auto const id = description.Get().GetId();
-    if (auto const slot = FindAttributeSlot(id))
+    if (auto const slot = FindAttributeSlot(description.Get().GetId()))
     {
         FW_DEBUG_ASSERT(computeFunction);
-        slot->SetValue(computeFunction, references);
-        slot->DetachFromSourceDependentSlot();
-
-        auto const cacheUpdateNumber = GetNextUpdateNumber();
-        auto const updateNumber = GetNextUpdateNumber();
-        auto notifySlots = std::vector<Weak<AttributeSlot>>();
-        if (UpdateSlotCacheRecursive(*slot, UpdateFlag::None, cacheUpdateNumber, updateNumber, notifySlots))
+        if (slot->SetFunction(computeFunction, references, StaticAttributeReferenceKind::Direct))
         {
-            notifySlots.push_back(slot);
+            slot->DetachFromSourceDependentSlot();
+            auto const updateNumber = GetNextUpdateNumber();
+            auto notifySlots = GetTemporaryNotifySlotArray();
+            InvalidateSlot(slot, updateNumber, true, &notifySlots);
+            NotifyInvalidatedRecursiveAll(notifySlots, updateNumber);
         }
-        NotifyValueChangedRecursiveAll(notifySlots, updateNumber);
     }
     else
     {
-        AddAttributeSlotWithValue(description, computeFunction, references);
+        AddAttributeSlotWithFunctionCore(description, computeFunction, references, StaticAttributeReferenceKind::Direct);
     }
 }
 
@@ -635,14 +613,12 @@ auto AttributeNode::SetAttributeComputeFunction(StaticAttributeBaseRef descripti
 ///
 auto AttributeNode::InsertAttributeSlot(StaticAttributeBaseRef description) -> Shared<AttributeSlot>
 {
-    auto const [it, inserted] = _slots.try_emplace(description.Get().GetId(), nullptr);
-    if (!inserted)
+    auto [slot, inserted] = _slotMap->InsertSlot(_id, description.Get().GetId(), description);
+    if (inserted)
     {
-        return it->second;
+        slot->SetOwner(GetSelf());
     }
-    it->second = _slotCache->AllocateSlot(description);
-    it->second->SetOwner(GetSelf());
-    return it->second;
+    return slot;
 }
 
 ///
@@ -652,10 +628,9 @@ auto AttributeNode::InsertAttributeSlot(StaticAttributeBaseRef description) -> S
 ///
 auto AttributeNode::EraseAttributeSlot(StaticAttributeBaseRef description) -> void
 {
-    if (auto const it = _slots.find(description.Get().GetId()); it != _slots.end())
+    if (auto const slot = _slotMap->RemoveSlot(_id, description.Get().GetId()))
     {
-        it->second->SetOwner(nullptr);
-        _slots.erase(it);
+        slot->SetOwner(nullptr);
     }
 }
 
@@ -664,12 +639,7 @@ auto AttributeNode::EraseAttributeSlot(StaticAttributeBaseRef description) -> vo
 ///
 auto AttributeNode::FindAttributeSlot(AttributeId const& id) -> Shared<AttributeSlot>
 {
-    auto const it = _slots.find(id);
-    if (it != _slots.end())
-    {
-        return it->second;
-    }
-    return nullptr;
+    return _slotMap->FindSlot(_id, id);
 }
 
 ///
@@ -677,12 +647,7 @@ auto AttributeNode::FindAttributeSlot(AttributeId const& id) -> Shared<Attribute
 ///
 auto AttributeNode::FindAttributeSlot(AttributeId const& id) const -> Shared<AttributeSlot const>
 {
-    auto const it = _slots.find(id);
-    if (it != _slots.end())
-    {
-        return it->second;
-    }
-    return nullptr;
+    return _slotMap->FindSlot(_id, id);
 }
 
 ///
@@ -727,9 +692,8 @@ auto AttributeNode::MeasureMinDistanceToReferencedSlots(StaticAttributeBaseRef r
 ///
 /// @param[in] reference Reference to attribute description.
 ///
-auto AttributeNode::ResolveSource(StaticAttributeBaseRef reference, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Shared<AttributeSlot>
+auto AttributeNode::ResolveSource(StaticAttributeBaseRef reference, UInt64 const updateNumber) -> Shared<AttributeSlot>
 {
-    //FW_DEBUG_LOG_TRACE("AttributeNode::ResolveSource");
     if (auto slot = FindAttributeSlot(reference.Get().GetId()))
     {
         return slot;
@@ -737,41 +701,14 @@ auto AttributeNode::ResolveSource(StaticAttributeBaseRef reference, UInt64 const
 
     if (auto const parent = GetParent())
     {
-        return parent->ResolveSource(reference, updateNumber, notifySlots);
+        return parent->ResolveSource(reference, updateNumber);
     }
 
     if (auto slot = InsertAttributeSlot(reference))
     {
-        auto const& description = slot->GetDescription().Get();
-        auto const& references = description.GetReferences();
-        auto const& computeFunction = description.GetComputeFunction();
-
-        auto args = boost::container::small_vector<AttributeValue, 4>();
-        auto dependentSlots = boost::container::small_vector<Shared<AttributeSlot>, 4>();
-        args.reserve(references.size());
-        dependentSlots.reserve(references.size());
-        for (auto const& ref : references)
-        {
-            if (auto valueSlot = ResolveValue(ref, updateNumber, notifySlots))
-            {
-                if (auto const& value = valueSlot->GetValueCache())
-                {
-                    args.push_back(*value);
-                    dependentSlots.push_back(std::move(valueSlot));
-                }
-            }
-        }
-
-        slot->SetReferenceCache(references);
-        slot->SetComputeFunctionCache(computeFunction);
-        slot->SetValueDependentSlots(dependentSlots);
-
-        FW_DEBUG_ASSERT(args.size() == references.size());
-        FW_DEBUG_ASSERT(computeFunction);
-        if (computeFunction && references.size() == args.size())
-        {
-            slot->SetValueCache(computeFunction(args));
-        }
+        auto functionChanged = False;
+        UpdateSlotByDefaultDescription(functionChanged, *slot, updateNumber, true);
+        slot->AddUpdateNumber(updateNumber);
         return slot;
     }
     FW_DEBUG_ASSERT(false);
@@ -785,9 +722,8 @@ auto AttributeNode::ResolveSource(StaticAttributeBaseRef reference, UInt64 const
 ///
 /// @note Creates new slots for referenced attributes if necessary.
 ///
-auto AttributeNode::ResolveValue(StaticAttributeBaseRef reference, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Shared<AttributeSlot>
+auto AttributeNode::ResolveValue(StaticAttributeBaseRef reference, UInt64 const updateNumber) -> Shared<AttributeSlot>
 {
-    //FW_DEBUG_LOG_TRACE("AttributeNode::ResolveValue");
     auto depth = SInt32(std::numeric_limits<int32_t>::max());
     MeasureMinDistanceToReferencedSlots(reference, depth);
     auto node = GetSelf();
@@ -795,7 +731,7 @@ auto AttributeNode::ResolveValue(StaticAttributeBaseRef reference, UInt64 const 
     {
         node = node->GetParent();
     }
-    return node->ResolveValueCore(reference, updateNumber, notifySlots);
+    return node->ResolveValueCore(reference, updateNumber);
 }
 
 ///
@@ -805,62 +741,63 @@ auto AttributeNode::ResolveValue(StaticAttributeBaseRef reference, UInt64 const 
 ///
 /// @note Creates new slots for referenced attributes if necessary.
 ///
-auto AttributeNode::ResolveValueCore(StaticAttributeBaseRef reference, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Shared<AttributeSlot>
+auto AttributeNode::ResolveValueCore(StaticAttributeBaseRef reference, UInt64 const updateNumber) -> Shared<AttributeSlot>
 {
     if (auto slot = FindAttributeSlot(reference.Get().GetId()))
     {
-        if (slot->HasValueCache())
-        {
-            return slot;
-        }
-        // All existing slots must have value cache.
-        FW_DEBUG_ASSERT(false);
-    }
-    else if (!reference.Get().GetReferences().empty())
-    {
-        // Referenced attributes might be set in this node.
-        // TODO: We could avoid adding unnecessary slots by traversing reference chain first.
-        return AddAttributeSlotCore(reference, updateNumber, notifySlots);
-    }
-    else
-    {
-        if (auto const parent = GetParent())
-        {
-            return parent->ResolveValue(reference, updateNumber, notifySlots);
-        }
+        return slot;
     }
 
-    if (auto newSlot = InsertAttributeSlot(reference))
+    if (auto const sourceSlot = ResolveSource(reference, updateNumber))
     {
-        auto const& references = reference.Get().GetReferences();
-        auto const& computeFunction = reference.Get().GetComputeFunction();
-
-        auto args = boost::container::small_vector<AttributeValue, 4>();
-        auto dependentSlots = boost::container::small_vector<Shared<AttributeSlot>, 4>();
-        args.reserve(references.size());
-        dependentSlots.reserve(references.size());
-        for (auto const& ref : references)
+        if (auto newSlot = InsertAttributeSlot(reference))
         {
-            if (auto slot = ResolveValue(ref, updateNumber, notifySlots))
+            if (newSlot == sourceSlot)
             {
-                if (auto const& value = slot->GetValueCache())
+                FW_DEBUG_ASSERT(GetSelf() == GetRoot());
+                return newSlot;
+            }
+
+            {
+                auto const sourceDependantSlots = sourceSlot->GetSourceDependantSlots();
+                for (auto i = SInt64(0); i < sourceDependantSlots.GetSize(); ++i)
                 {
-                    args.push_back(*value);
-                    dependentSlots.push_back(std::move(slot));
+                    if (auto const slot = sourceDependantSlots.GetValueAt(i).Lock())
+                    {
+                        if (IsAncestorOf(slot->GetOwner()))
+                        {
+                            slot->SetSourceDependentSlot(newSlot);
+                        }
+                    }
+                }
+                newSlot->SetSourceDependentSlot(sourceSlot);
+            }
+
+            {
+                auto functionChanged = False;
+                UpdateSlotBySourceDependentSlot(functionChanged, *newSlot, updateNumber, true);
+                newSlot->AddUpdateNumber(updateNumber);
+            }
+
+            {
+                auto const valueDependantSlots = sourceSlot->GetValueDependantSlots();
+                for (auto i = SInt64(0); i < valueDependantSlots.GetSize(); ++i)
+                {
+                    if (auto const dependantSlot = valueDependantSlots.GetValueAt(i).Lock())
+                    {
+                        if (auto const owner = dependantSlot->GetOwner())
+                        {
+                            if (owner.GetPointer() == this || IsAncestorOf(owner))
+                            {
+                                // Adding new slot should not change the value of existing dependant slots.
+                                owner->InvalidateSlot(dependantSlot, updateNumber, false, nullptr);
+                            }
+                        }
+                    }
                 }
             }
+            return newSlot;
         }
-        newSlot->SetValueDependentSlots(dependentSlots);
-        newSlot->SetReferenceCache(references);
-        newSlot->SetComputeFunctionCache(computeFunction);
-
-        FW_DEBUG_ASSERT(computeFunction);
-        FW_DEBUG_ASSERT(args.size() == references.size());
-        if (computeFunction && args.size() == references.size())
-        {
-            newSlot->SetValueCache(computeFunction(args));
-        }
-        return newSlot;
     }
     FW_DEBUG_ASSERT(false);
     return nullptr;
@@ -889,6 +826,80 @@ auto AttributeNode::ResolveReferences(StaticAttributeBaseRef reference, SInt32& 
 }
 
 ///
+/// @brief Evaluate the value of the specified attribute.
+///
+/// @param reference
+///
+auto AttributeNode::EvaluateValue(StaticAttributeBaseRef reference) -> Shared<AttributeSlot>
+{
+    if (auto const slot = FindAttributeSlot(reference.Get().GetId()))
+    {
+        if (EvaluateValueCore(*slot))
+        {
+            return slot;
+        }
+    }
+    return {};
+}
+
+///
+/// @brief Evaluate the value of the specified attribute slot.
+///
+/// @param slot Attribute slot to evaluate.
+///
+/// @return True if the value was successfully evaluated, otherwise false.
+///
+auto AttributeNode::EvaluateValueCore(AttributeSlot& slot) -> Bool
+{
+    if (slot.HasValueCache())
+    {
+        return true;
+    }
+
+    if (auto const& function = slot.GetComputeFunctionCache())
+    {
+        auto const& valueDependentSlots = slot.GetValueDependentSlots();
+        auto const& referenceKind = slot.GetReferenceKindCache();
+        if (referenceKind == StaticAttributeReferenceKind::Direct)
+        {
+            FW_DEBUG_ASSERT(slot.GetReferenceCache().size() == valueDependentSlots.GetValues().size());
+        }
+        else if (referenceKind == StaticAttributeReferenceKind::Cache)
+        {
+            FW_DEBUG_ASSERT(valueDependentSlots.GetSize() == 1);
+        }
+
+        auto args = boost::container::small_vector<AttributeValue, 4>();
+        args.reserve(valueDependentSlots.GetValues().size());
+        for (auto const& valueDependentSlotWeak : valueDependentSlots.GetValues())
+        {
+            if (auto const valueDependentSlot = valueDependentSlotWeak.Lock())
+            {
+                if (auto owner = valueDependentSlot->GetOwner())
+                {
+                    if (owner->EvaluateValueCore(*valueDependentSlot))
+                    {
+                        if (auto const& value = valueDependentSlot->GetValueCache())
+                        {
+                            args.push_back(*value);
+                        }
+                        else
+                        {
+                            FW_DEBUG_ASSERT(false);
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        FW_DEBUG_ASSERT(args.size() == valueDependentSlots.GetValues().size());
+        slot.SetValueCache(function(args));
+        return true;
+    }
+    return false;
+}
+
+///
 /// @brief Rewire slot at iterator.
 ///
 /// @param[in, out] it Iterator of the slot.
@@ -898,39 +909,35 @@ auto AttributeNode::ResolveReferences(StaticAttributeBaseRef reference, SInt32& 
 ///
 /// @return true if `it` was advanced, otherwise false.
 ///
-auto AttributeNode::RewireSlotOnAddChildAtIterator(SlotMap::iterator& it, Shared<AttributeNode> const& child, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Bool
+auto AttributeNode::RewireSlotOnAddChildAtIterator(AttributeId const& id, Shared<AttributeNode> const& child, UInt64 const updateNumber, AttributeNotifySlotArray& notifySlots) -> Bool
 {
-    if (!it->second)
+    auto slot = _slotMap->FindSlot(child->_id, id);
+    if (!slot)
     {
         return false;
     }
 
-    if (it->second->GetRewireUpdateNumber() == updateNumber)
+    if (slot->GetRewireUpdateNumber() == updateNumber)
     {
         return false;
     }
 
-    if (it->second->HasSourceDependentSlot())
+    if (slot->HasSourceDependentSlot())
     {
         return false;
     }
 
-    if (it->second->GetComputeFunction())
+    if (slot->GetComputeFunction())
     {
         return false;
     }
 
-    // keep the slot alive to be recycled.
-    auto slot = it->second;
-
-    // Process dependant slots first.
     RewireValueDependantSlotsOnAddChild(slot, slot, child, updateNumber, notifySlots);
 
-    // Advance it before possible erase of the slot.
-    std::advance(it, 1);
+    FW_DEBUG_ASSERT(!slot->HasSourceDependentSlot());
+    FW_DEBUG_ASSERT(!slot->GetComputeFunction());
 
     RewireSlotOnAddChildCore(std::move(slot), child, updateNumber, notifySlots);
-
     return true;
 }
 
@@ -950,7 +957,7 @@ auto AttributeNode::RewireSlotOnAddChild(
   Shared<AttributeSlot> const& start,
   Shared<AttributeNode> const& child,
   UInt64 const updateNumber,
-  std::vector<Weak<AttributeSlot>>& notifySlots) -> void
+  AttributeNotifySlotArray& notifySlots) -> void
 {
     if (!slot)
     {
@@ -974,6 +981,9 @@ auto AttributeNode::RewireSlotOnAddChild(
 
     RewireValueDependantSlotsOnAddChild(slot, start, child, updateNumber, notifySlots);
 
+    FW_DEBUG_ASSERT(!slot->HasSourceDependentSlot());
+    FW_DEBUG_ASSERT(!slot->GetComputeFunction());
+
     RewireSlotOnAddChildCore(std::move(slot), child, updateNumber, notifySlots);
 }
 
@@ -985,19 +995,28 @@ auto AttributeNode::RewireSlotOnAddChild(
 /// @param[in] updateNumber Update number.
 /// @param[in, out] notifySlots Slots to notify
 ///
-auto AttributeNode::RewireSlotOnAddChildCore(Shared<AttributeSlot>&& slot, Shared<AttributeNode> const& child, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> void
+auto AttributeNode::RewireSlotOnAddChildCore(Shared<AttributeSlot>&& slot, Shared<AttributeNode> const& child, UInt64 const updateNumber, AttributeNotifySlotArray& notifySlots) -> void
 {
     slot->SetRewireUpdateNumber(updateNumber);
-    if (auto const sourceSlot = ResolveSource(slot->GetDescription(), updateNumber, notifySlots))
+    if (auto const sourceSlot = ResolveSource(slot->GetDescription(), updateNumber))
     {
-        if (slot->HasEventConnection() || slot->GetValueDependantSlotCount() != 0 || slot->GetSourceDependantSlotCount() > 1)
+        auto valueCanChange = True;
+        if (!sourceSlot->GetComputeFunction() && sourceSlot->GetOwner()->GetParent() == nullptr)
+        {
+            valueCanChange = false;
+        }
+
+        if (child->InternalHasAttributeConnection(slot->GetDescription().Get().GetId()) || slot->GetValueDependantSlotCount() != 0 || slot->GetSourceDependantSlotCount() > 1)
         {
             slot->SetSourceDependentSlot(sourceSlot);
-
-            auto const cacheUpdateNumber = GetNextUpdateNumber();
-            if (child->UpdateSlotCacheRecursive(*slot, UpdateFlag::None, cacheUpdateNumber, updateNumber, notifySlots) || slot->GetValueChanged())
+            if (valueCanChange)
             {
-                notifySlots.push_back(slot);
+                notifySlots.PushBack(slot);
+                child->InvalidateSlotCore(*slot, GetNextUpdateNumber(), updateNumber, true, true, &notifySlots);
+            }
+            else
+            {
+                slot->AddUpdateNumber(updateNumber);
             }
         }
         else
@@ -1018,17 +1037,15 @@ auto AttributeNode::RewireSlotOnAddChildCore(Shared<AttributeSlot>&& slot, Share
                 }
             }
 
-            auto const cacheUpdateNumber = GetNextUpdateNumber();
-
-            for (auto i = SInt64(0); i < sourceDependantSlots.GetSize(); ++i)
+            if (valueCanChange)
             {
-                if (auto sourceDependantSlot = sourceDependantSlots.GetValueAt(i).Lock())
+                for (auto i = SInt64(0); i < sourceDependantSlots.GetSize(); ++i)
                 {
-                    if (auto const owner = sourceDependantSlot->GetOwner())
+                    if (auto sourceDependantSlot = sourceDependantSlots.GetValueAt(i).Lock())
                     {
-                        if (owner->UpdateSlotCacheRecursive(*sourceDependantSlot, UpdateFlag::None, cacheUpdateNumber, updateNumber, notifySlots) || sourceDependantSlot->GetValueChanged())
+                        if (auto const owner = sourceDependantSlot->GetOwner())
                         {
-                            notifySlots.push_back(std::move(sourceDependantSlot));
+                            owner->InvalidateSlot(sourceDependantSlot, updateNumber, false, &notifySlots);
                         }
                     }
                 }
@@ -1040,10 +1057,7 @@ auto AttributeNode::RewireSlotOnAddChildCore(Shared<AttributeSlot>&& slot, Share
                 {
                     if (auto const owner = valueDependantSlot->GetOwner())
                     {
-                        if (owner->UpdateSlotCacheRecursive(*valueDependantSlot, UpdateFlag::None, cacheUpdateNumber, updateNumber, notifySlots) || valueDependantSlot->GetValueChanged())
-                        {
-                            notifySlots.push_back(std::move(valueDependantSlot));
-                        }
+                        owner->InvalidateSlot(valueDependantSlot, updateNumber, true, valueCanChange ? &notifySlots : nullptr);
                     }
                 }
             }
@@ -1055,7 +1069,7 @@ auto AttributeNode::RewireSlotOnAddChildCore(Shared<AttributeSlot>&& slot, Share
                 // Try to reuse capacity of vector.
                 sourceDependantSlots.Clear();
                 slot->UnsafeSetSourceDependantSlots(std::move(sourceDependantSlots));
-                _slotCache->RecycleSlot(std::move(slot));
+                _slotMap->RecycleSlot(std::move(slot));
             }
             else
             {
@@ -1079,7 +1093,7 @@ auto AttributeNode::RewireValueDependantSlotsOnAddChild(
   Shared<AttributeSlot> const& start,
   Shared<AttributeNode> const& child,
   UInt64 const updateNumber,
-  std::vector<Weak<AttributeSlot>>& notifySlots) -> void
+  AttributeNotifySlotArray& notifySlots) -> void
 {
     auto const valueDependantSlots = slot->GetValueDependantSlots();
     for (auto i = SInt64(0); i < valueDependantSlots.GetSize(); ++i)
@@ -1098,148 +1112,192 @@ auto AttributeNode::RewireValueDependantSlotsOnAddChild(
 }
 
 ///
-/// @brief Recursively update value of attributes.
+/// @brief Recursively mark a slot for invalidation.
 ///
-/// @param[in] slot A slot to update.
-/// @param[in] flags Flags.
-/// @param[in] cacheUpdateNumber Cache update number.
-/// @param[in] notifyUpdateNumber Update number.
-/// @param[in, out] notifySlots List of slots to notify value change.
+/// Recursively traverse the dependency graph and mark the slot and its dependant slots for invalidation.
+/// `updateNumber` is used to create a set of slots which have been updated in specific operations.
 ///
-/// @return Return true if value changed during update.
+/// After the traversal, `slot` will be added to `notifySlots`.
+///
+/// @param[in] slot Slot to mark for invalidation.
+/// @param[in] updateNumber Update number.
+/// @param[in] notifyThisSlot Whether to notify this slot for invalidation.
+/// @param[in, out] notifySlots Slots to notify.
 ///
 /// @note Source dependencies must be updated before calling this function.
 ///
-auto AttributeNode::UpdateSlotCacheRecursive(
-  AttributeSlot& slot,
-  Flags<UpdateFlag> const flags,
-  UInt64 cacheUpdateNumber,
-  UInt64 const notifyUpdateNumber,
-  std::vector<Weak<AttributeSlot>>& notifySlots) -> Bool
+auto AttributeNode::InvalidateSlot(Shared<AttributeSlot> const& slot, UInt64 const updateNumber, Bool const notifyThisSlot, AttributeNotifySlotArray* notifySlots) -> void
 {
-    FW_DEBUG_ASSERT(slot.GetOwner() == GetSelf());
-
-    if (cacheUpdateNumber <= slot.GetCacheUpdateNumber())
+    if (slot)
     {
-        return false;
+        if (notifyThisSlot && notifySlots)
+        {
+            notifySlots->PushBack(slot);
+        }
+        auto const markUpdateNumber = GetNextUpdateNumber();
+        InvalidateSlotCore(*slot, markUpdateNumber, updateNumber, true, true, notifySlots);
     }
-    slot.SetCacheUpdateNumber(cacheUpdateNumber);
+}
 
-    auto functionChanged = False;
-    auto valueChanged = False;
-
-    slot.DetachFromValueDependentSlots();
-
+///
+/// @brief Update slot by its own compute function.
+///
+/// @param[in, out] functionChanged Assigns true when function cache was updated.
+/// @param[in] slot Attribute slot.
+/// @param[in] updateNumber Update number .
+///
+/// @return true if `slot` has its own compute function.
+///
+auto AttributeNode::UpdateSlotByComputeFunction(Bool& functionChanged, AttributeSlot& slot, UInt64 const updateNumber) -> Bool
+{
     if (auto const& function = slot.GetComputeFunction())
     {
         auto const& references = slot.GetReferences();
+        auto const& referenceKind = slot.GetReferenceKind();
 
-        auto args = boost::container::small_vector<AttributeValue, 4>();
         auto dependentSlots = boost::container::small_vector<Shared<AttributeSlot>, 4>();
-        args.reserve(references.size());
         dependentSlots.reserve(references.size());
         for (auto const& reference : references)
         {
-            if (auto resolved = ResolveValue(reference, notifyUpdateNumber, notifySlots))
+            if (auto resolved = ResolveValue(reference, updateNumber))
             {
-                if (auto const& value = resolved->GetValueCache())
-                {
-                    args.push_back(*value);
-                    dependentSlots.push_back(std::move(resolved));
-                }
+                dependentSlots.push_back(std::move(resolved));
             }
         }
-        functionChanged |= slot.SetReferenceCache(references);
-        functionChanged |= slot.SetComputeFunctionCache(function);
+        functionChanged |= slot.SetFunctionCache(function, references, referenceKind);
         slot.SetValueDependentSlots(dependentSlots);
-
-        FW_DEBUG_ASSERT(function);
-        FW_DEBUG_ASSERT(args.size() == references.size());
-        if (function && args.size() == references.size())
-        {
-            if (slot.SetValueCache(function(args)))
-            {
-                valueChanged = true;
-            }
-        }
+        FW_DEBUG_ASSERT(slot.GetComputeFunctionCache());
+        return true;
     }
-    else
-    {
-        if (auto const sourceSlot = slot.GetSourceDependentSlot())
-        {
-            auto const& references = sourceSlot->GetReferenceCache();
-            auto const& computeFunction = sourceSlot->GetComputeFunctionCache();
+    return false;
+}
 
-            auto args = boost::container::small_vector<AttributeValue, 4>();
+///
+/// @brief Update slot by its source reference.
+///
+/// @param[in, out] functionChanged Assigns true when function cache was changed.
+/// @param[in] slot Attribute slot.
+/// @param[in] updateNumber Update number.
+/// @param[in] useResolveValueCore If true, ResolveValueCore() will be used (skips depth probing).
+///
+/// @return true if `slot` has source dependent slot.
+///
+auto AttributeNode::UpdateSlotBySourceDependentSlot(Bool& functionChanged, AttributeSlot& slot, UInt64 const updateNumber, Bool const useResolveValueCore) -> Bool
+{
+    if (auto const sourceSlot = slot.GetSourceDependentSlot())
+    {
+        auto const& references = sourceSlot->GetReferenceCache();
+        auto const& computeFunction = sourceSlot->GetComputeFunctionCache();
+        auto const& referenceKind = sourceSlot->GetReferenceKindCache();
+
+        if (referenceKind == StaticAttributeReferenceKind::Direct)
+        {
             auto dependentSlots = boost::container::small_vector<Shared<AttributeSlot>, 4>();
-            args.reserve(references.size());
             dependentSlots.reserve(references.size());
             for (auto const& reference : references)
             {
-                if (auto valueSlot = ResolveValue(reference, notifyUpdateNumber, notifySlots))
+                if (auto valueSlot = useResolveValueCore ? ResolveValueCore(reference, updateNumber) : ResolveValue(reference, updateNumber))
                 {
-                    if (auto const& value = valueSlot->GetValueCache())
-                    {
-                        args.push_back(*value);
-                        dependentSlots.push_back(std::move(valueSlot));
-                    }
+                    dependentSlots.push_back(std::move(valueSlot));
                 }
             }
-            functionChanged |= slot.SetReferenceCache(references);
-            functionChanged |= slot.SetComputeFunctionCache(computeFunction);
+            functionChanged |= slot.SetFunctionCache(computeFunction, references, referenceKind);
             slot.SetValueDependentSlots(dependentSlots);
-
-            FW_DEBUG_ASSERT(computeFunction);
-            FW_DEBUG_ASSERT(args.size() == references.size());
-            if (computeFunction && args.size() == references.size())
-            {
-                if (slot.SetValueCache(computeFunction(args)))
-                {
-                    valueChanged = true;
-                }
-            }
+        }
+        else if (referenceKind == StaticAttributeReferenceKind::Cache)
+        {
+            functionChanged |= slot.SetFunctionCache(AttributeComputeFunction::MakeFunction([](std::span<AttributeValue const> const args) -> AttributeValue { return args[0]; }), {}, referenceKind);
+            slot.SetValueDependentSlots({&sourceSlot, 1});
         }
         else
         {
-            auto const& description = slot.GetDescription().Get();
-            auto const& references = description.GetReferences();
-            auto const& computeFunction = description.GetComputeFunction();
+            FW_DEBUG_ASSERT(false);
+        }
+        FW_DEBUG_ASSERT(slot.GetComputeFunctionCache());
+        return true;
+    }
+    return false;
+}
 
-            auto args = boost::container::small_vector<AttributeValue, 4>();
-            auto dependentSlots = boost::container::small_vector<Shared<AttributeSlot>, 4>();
-            args.reserve(references.size());
-            dependentSlots.reserve(references.size());
-            for (auto const& reference : references)
-            {
-                if (auto valueSlot = ResolveValue(reference, notifyUpdateNumber, notifySlots))
-                {
-                    if (auto const& value = valueSlot->GetValueCache())
-                    {
-                        args.push_back(*value);
-                        dependentSlots.push_back(std::move(valueSlot));
-                    }
-                }
-            }
+///
+/// @brief Update slot by its default description.
+///
+/// @param[in, out] functionChanged Assigns true when function cache was changed.
+/// @param[in] slot Attribute slot.
+/// @param[in] updateNumber Update number.
+/// @param[in] useResolveValueCore If true, ResolveValueCore() will be used (skips depth probing).
+///
+auto AttributeNode::UpdateSlotByDefaultDescription(Bool& functionChanged, AttributeSlot& slot, UInt64 const updateNumber, Bool const useResolveValueCore) -> void
+{
+    auto const& description = slot.GetDescription().Get();
+    auto const& references = description.GetReferences();
+    auto const& computeFunction = description.GetComputeFunction();
+    auto const& referenceKind = description.GetReferenceKind();
 
-            functionChanged |= slot.SetReferenceCache(references);
-            functionChanged |= slot.SetComputeFunctionCache(computeFunction);
-            slot.SetValueDependentSlots(dependentSlots);
+    auto dependentSlots = boost::container::small_vector<Shared<AttributeSlot>, 4>();
+    dependentSlots.reserve(references.size());
+    for (auto const& reference : references)
+    {
+        if (auto valueSlot = useResolveValueCore ? ResolveValueCore(reference, updateNumber) : ResolveValue(reference, updateNumber))
+        {
+            dependentSlots.push_back(std::move(valueSlot));
+        }
+    }
+    functionChanged |= slot.SetFunctionCache(computeFunction, references, referenceKind);
+    slot.SetValueDependentSlots(dependentSlots);
+    FW_DEBUG_ASSERT(slot.GetComputeFunctionCache());
+}
 
-            FW_DEBUG_ASSERT(computeFunction);
-            FW_DEBUG_ASSERT(args.size() == references.size());
-            if (computeFunction && references.size() == args.size())
-            {
-                if (slot.SetValueCache(computeFunction(args)))
-                {
-                    valueChanged = true;
-                }
-            }
+///
+/// @brief Recursively update value of attributes.
+///
+/// Recursively traverse dependency graph and mark slots that have potentially changed value.
+/// `markUpdateNumber` is used to track whether a slot has already been updated in the current traversal.
+/// `updateNumber` is used to create a set of slots which have been updated in specific operations.
+///
+/// @param[in] slot A slot to update.
+/// @param[in] markUpdateNumber Mark update number.
+/// @param[in] updateNumber Update number.
+/// @param[in] invalidateSourceDependantSlots Whether to invalidate source dependant slots.
+/// @param[in] invalidateValueDependantSlots Whether to invalidate value dependant slots.
+/// @param[in] notifyThisSlot Whether to notify this slot for invalidation. Dependant slots will still be notified.
+/// @param[in, out] notifySlots List of slots to notify value change.
+///
+/// @note Source dependencies must be updated before calling this function.
+///
+auto AttributeNode::InvalidateSlotCore(
+  AttributeSlot& slot,
+  UInt64 const markUpdateNumber,
+  UInt64 const updateNumber,
+  Bool const invalidateSourceDependantSlots,
+  Bool const invalidateValueDependantSlots,
+  AttributeNotifySlotArray* notifySlots) -> void
+{
+    FW_DEBUG_ASSERT(slot.GetOwner() == GetSelf());
+
+    // Prevent multiple updates within the same traversal.
+    if (markUpdateNumber <= slot.GetMarkUpdateNumber())
+    {
+        FW_DEBUG_ASSERT(slot.GetComputeFunctionCache());
+        return;
+    }
+    slot.SetMarkUpdateNumber(markUpdateNumber);
+
+    // We have to detach dependent slots before calling ResolveValue() since it may trigger invalidation on parent node.
+    slot.DetachFromValueDependentSlots();
+    slot.ClearValueCache();
+
+    auto functionChanged = False;
+
+    if (!UpdateSlotByComputeFunction(functionChanged, slot, updateNumber))
+    {
+        if (!UpdateSlotBySourceDependentSlot(functionChanged, slot, updateNumber, false))
+        {
+            UpdateSlotByDefaultDescription(functionChanged, slot, updateNumber, false);
         }
     }
 
-    auto result = valueChanged;
-
-    if (functionChanged)
+    if (invalidateSourceDependantSlots && functionChanged)
     {
         auto const sourceDependantSlots = slot.GetSourceDependantSlots();
         for (auto i = SInt64(0); i < sourceDependantSlots.GetSize(); ++i)
@@ -1248,19 +1306,18 @@ auto AttributeNode::UpdateSlotCacheRecursive(
             {
                 if (auto const node = sourceDependantSlot->GetOwner())
                 {
-                    if (node->UpdateSlotCacheRecursive(*sourceDependantSlot, flags, cacheUpdateNumber, notifyUpdateNumber, notifySlots))
+                    if (notifySlots)
                     {
-                        result = true;
+                        notifySlots->PushBack(sourceDependantSlot);
                     }
+                    node->InvalidateSlotCore(*sourceDependantSlot, markUpdateNumber, updateNumber, invalidateSourceDependantSlots, invalidateValueDependantSlots, notifySlots);
                 }
             }
         }
     }
 
-    if (valueChanged || (flags & UpdateFlag::Full) != UpdateFlag::None)
+    if (invalidateValueDependantSlots)
     {
-        slot.SetValueChanged(true);
-
         auto const valueDependantSlots = slot.GetValueDependantSlots();
         for (auto i = SInt64(0); i < valueDependantSlots.GetSize(); ++i)
         {
@@ -1268,67 +1325,95 @@ auto AttributeNode::UpdateSlotCacheRecursive(
             {
                 if (auto const node = valueDependantSlot->GetOwner())
                 {
-                    node->UpdateSlotCacheRecursive(*valueDependantSlot, flags, cacheUpdateNumber, notifyUpdateNumber, notifySlots);
+                    if (notifySlots)
+                    {
+                        notifySlots->PushBack(valueDependantSlot);
+                    }
+                    node->InvalidateSlotCore(*valueDependantSlot, markUpdateNumber, updateNumber, invalidateSourceDependantSlots, invalidateValueDependantSlots, notifySlots);
                 }
             }
         }
     }
-
-    if (result)
-    {
-        slot.AddUpdateNumber(notifyUpdateNumber);
-        return true;
-    }
-    return false;
+    slot.AddUpdateNumber(updateNumber);
+    FW_DEBUG_ASSERT(slot.GetComputeFunctionCache());
 }
 
-auto AttributeNode::NotifyValueChangedRecursive(AttributeSlot& slot, UInt64 const updateNumber) -> void
+///
+/// @brief Send notify event recursively.
+///
+auto AttributeNode::NotifyInvalidatedRecursive(AttributeSlot& slot, UInt64 const updateNumber) -> void
 {
-    if (slot.RemoveUpdateNumber(updateNumber))
+    if (!slot.RemoveUpdateNumber(updateNumber))
     {
-        if (slot.GetValueChanged())
-        {
-            slot.SetValueChanged(false);
+        return;
+    }
 
-            if (slot.HasEventConnection())
-            {
-                if (auto const owner = slot.GetOwner())
-                {
-                    auto parameter = Event<AttributeEvent::ValueChanged>();
-                    parameter->SetId(slot.GetDescription().Get().GetId());
-                    auto event = Event<>(std::move(parameter));
-                    slot.GetEventReceiver().SendEvent(event);
-                }
-            }
+    if (auto const owner = slot.GetOwner())
+    {
+        auto const attributeId = slot.GetDescription().Get().GetId();
+        if (owner->InternalHasAttributeConnection(attributeId))
+        {
+            auto parameter = Event<AttributeEvent::Invalidated>();
+            parameter->SetId(attributeId);
+            auto event = Event<>(std::move(parameter));
+            owner->InternalSendAttributeEvent(attributeId, event);
         }
+    }
 
+    {
+        auto const sourceDependantSlots = slot.GetSourceDependantSlots();
+        for (auto i = SInt64(0); i < sourceDependantSlots.GetSize(); ++i)
         {
-            auto const sourceDependantSlots = slot.GetSourceDependantSlots();
-            for (auto i = SInt64(0); i < sourceDependantSlots.GetSize(); ++i)
+            if (auto const sourceDependantSlot = sourceDependantSlots.GetValueAt(i).Lock())
             {
-                if (auto const sourceDependantSlot = sourceDependantSlots.GetValueAt(i).Lock())
+                if (auto const node = sourceDependantSlot->GetOwner())
                 {
-                    if (auto const node = sourceDependantSlot->GetOwner())
-                    {
-                        node->NotifyValueChangedRecursive(*sourceDependantSlot, updateNumber);
-                    }
-                }
-            }
-        }
-        {
-            auto const valueDependantSlots = slot.GetValueDependantSlots();
-            for (auto i = SInt64(0); i < valueDependantSlots.GetSize(); ++i)
-            {
-                if (auto const valueDependantSlot = valueDependantSlots.GetValueAt(i).Lock())
-                {
-                    if (auto const node = valueDependantSlot->GetOwner())
-                    {
-                        node->NotifyValueChangedRecursive(*valueDependantSlot, updateNumber);
-                    }
+                    node->NotifyInvalidatedRecursive(*sourceDependantSlot, updateNumber);
                 }
             }
         }
     }
+    {
+        auto const valueDependantSlots = slot.GetValueDependantSlots();
+        for (auto i = SInt64(0); i < valueDependantSlots.GetSize(); ++i)
+        {
+            if (auto const valueDependantSlot = valueDependantSlots.GetValueAt(i).Lock())
+            {
+                if (auto const node = valueDependantSlot->GetOwner())
+                {
+                    node->NotifyInvalidatedRecursive(*valueDependantSlot, updateNumber);
+                }
+            }
+        }
+    }
+}
+
+///
+/// @brief Get a temporary array of slots.
+///
+auto AttributeNode::GetTemporaryNotifySlotArray() -> AttributeNotifySlotArray
+{
+    return AttributeNotifySlotArray();
+}
+
+///
+/// @brief Check if an attribute has a connection.
+///
+/// @param attributeId Attribute ID to check.
+///
+auto AttributeNode::InternalHasAttributeConnection(AttributeId const attributeId) const -> Bool
+{
+    auto const slotNumber = SlotNumber(static_cast<UInt64>(attributeId));
+    return _signal.HasSlotWithNumber(slotNumber);
+}
+
+///
+/// @brief Send an attribute event.
+///
+auto AttributeNode::InternalSendAttributeEvent(AttributeId const attributeId, Event<>& event) -> Bool
+{
+    auto const slotNumber = SlotNumber(static_cast<UInt64>(attributeId));
+    return _signal(slotNumber, event);
 }
 
 ///
@@ -1337,15 +1422,15 @@ auto AttributeNode::NotifyValueChangedRecursive(AttributeSlot& slot, UInt64 cons
 /// @param[in] notifySlots Slots to notify.
 /// @param[in] updateNumber Update number.
 ///
-auto AttributeNode::NotifyValueChangedRecursiveAll(std::vector<Weak<AttributeSlot>> const& notifySlots, UInt64 const updateNumber) -> void
+auto AttributeNode::NotifyInvalidatedRecursiveAll(AttributeNotifySlotArray const& notifySlots, UInt64 const updateNumber) -> void
 {
-    for (auto const& weakSlot : notifySlots)
+    for (auto const& weakSlot : notifySlots.GetSlots())
     {
         if (auto const slot = weakSlot.Lock())
         {
             if (auto const owner = slot->GetOwner())
             {
-                owner->NotifyValueChangedRecursive(*slot, updateNumber);
+                owner->NotifyInvalidatedRecursive(*slot, updateNumber);
             }
         }
     }
@@ -1356,7 +1441,7 @@ auto AttributeNode::NotifyValueChangedRecursiveAll(std::vector<Weak<AttributeSlo
 ///
 auto AttributeNode::CheckReferenceLoop(StaticAttributeBaseRef reference) -> Bool
 {
-    auto stack = std::vector<AttributeId>();
+    auto stack = boost::container::small_vector<AttributeId, 8>();
     return [](this auto self, auto const& reference, auto& stack) -> Bool {
         if (std::find_if(stack.begin(), stack.end(), [&](auto r) { return r == reference.Get().GetId(); }) == stack.end())
         {

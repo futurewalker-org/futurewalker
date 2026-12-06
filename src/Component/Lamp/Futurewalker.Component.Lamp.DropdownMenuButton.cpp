@@ -301,7 +301,7 @@ auto DropdownMenuButton::ReceivePopupEvent(Event<>& event) -> Bool
 
 auto DropdownMenuButton::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         UpdateButtonText();
         return true;

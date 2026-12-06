@@ -28,11 +28,13 @@ public:
       Pointer<char const> str,
 #endif
       AttributeComputeFunction const& computeFunction,
-      std::span<StaticAttributeBaseRef const> const references);
+      std::span<StaticAttributeBaseRef const> const references,
+      StaticAttributeReferenceKind const referenceKind);
 
     auto GetId() const noexcept -> AttributeId;
     auto GetReferences() const noexcept -> boost::container::small_vector<StaticAttributeBaseRef, 4> const&;
     auto GetComputeFunction() const noexcept -> AttributeComputeFunction const&;
+    auto GetReferenceKind() const noexcept -> StaticAttributeReferenceKind;
 
 #if FW_ENABLE_DEBUG
     auto GetName() const noexcept -> Pointer<char const>
@@ -48,5 +50,6 @@ private:
     UniqueAttributeId const _uniqueId;
     AttributeComputeFunction const _computeFunction;
     boost::container::small_vector<StaticAttributeBaseRef, 4> const _references;
+    StaticAttributeReferenceKind const _referenceKind;
 };
 }

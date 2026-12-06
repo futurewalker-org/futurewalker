@@ -15,16 +15,16 @@ namespace FW_EXPORT
 ///
 /// @brief Attribute event.
 ///
-class AttributeEvent : public EventParameter 
+class AttributeEvent : public EventParameter
 {
 public:
-    class ValueChanged;
+    class Invalidated;
 };
 
 ///
 /// @brief Value of attribute changed.
 ///
-class AttributeEvent::ValueChanged final : public AttributeEvent
+class AttributeEvent::Invalidated final : public AttributeEvent
 {
 public:
     auto GetId() const -> AttributeId;

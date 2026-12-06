@@ -131,6 +131,21 @@ public:
         }
     }
 
+    ///
+    /// @brief Set function of the attribute.
+    ///
+    /// @param f Function to set.
+    /// @param args Arguments for the function.
+    ///
+    template <class F, class... Ts>
+    auto SetFunction(F&& f, Ts&&... args) -> void
+    {
+        if (auto const node = _node.Lock())
+        {
+            AttributeNode::SetFunction(*node, _description, std::forward<F>(f), std::forward<Ts>(args)...);
+        }
+    }
+
 private:
     Weak<AttributeNode> _node;
     StaticAttributeRef<T> _description;

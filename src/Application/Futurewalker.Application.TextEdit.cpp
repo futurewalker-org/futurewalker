@@ -235,7 +235,7 @@ auto TextEdit::Arrange(ArrangeScope& scope) -> void
 
 auto TextEdit::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InternalInvalidateTypeface();
         InternalInvalidateMeasureCache();

@@ -22,6 +22,35 @@ TEST_CASE("AttributeNode")
         REQUIRE(*AttributeNode::GetValue<IntegerAttribute>(*node) == 24);
     }
 
+    SECTION("simple connect")
+    {
+        auto node = AttributeNode::Make();
+
+        struct Observer
+        {
+            Shared<int> tracker = Shared<int>::Make();
+            SInt32 notifyCount = 0;
+            auto ReceiveEvent(Event<>& event) -> Bool
+            {
+                if (event.Is<AttributeEvent::Invalidated>())
+                {
+                    ++notifyCount;
+                }
+
+                return false;
+            }
+
+            auto GetTracker() -> Weak<void>
+            {
+                return tracker;
+            }
+        } observer;
+        AttributeNode::ConnectAttributeEvent<IntegerAttribute>(*node, observer, &Observer::ReceiveEvent);
+        AttributeNode::SetValue<IntegerAttribute>(*node, 24);
+        REQUIRE(observer.notifyCount == 1);
+        REQUIRE(*AttributeNode::GetValue<IntegerAttribute>(*node) == 24);
+    }
+
     SECTION("simple get/set with observer")
     {
         auto node = AttributeNode::Make();
@@ -322,6 +351,27 @@ TEST_CASE("AttributeNode")
             }
         }
 
+        SECTION("indirect reference with mixed depth")
+        {
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, AttributeC, 0);
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, AttributeB, 0);
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(SInt32, AttributeA, AttributeB);
+            AttributeNode::SetReference<AttributeB>(*child, AttributeC);
+            AttributeNode::SetValue<AttributeC>(*child1, 42);
+            REQUIRE(*AttributeNode::GetValue<AttributeA>(*child2) == 42);
+        }
+
+        SECTION("indirect reference with mixed depth 2")
+        {
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, AttributeD, 42);
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, AttributeC, 0);
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(SInt32, AttributeB, AttributeC);
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(SInt32, AttributeA, AttributeB);
+            AttributeNode::SetReference<AttributeB>(*child, AttributeD);
+            AttributeNode::SetValue<AttributeD>(*child1, 24);
+            REQUIRE(*AttributeNode::GetValue<AttributeA>(*child2) == 24);
+        }
+
         SECTION("via observer 1")
         {
             {
@@ -337,6 +387,149 @@ TEST_CASE("AttributeNode")
                 REQUIRE(*observer.GetValue() == -1);
             }
         }
+    }
+
+    SECTION("cached reference to value")
+    {
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr1, 1);
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr2, 2);
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr3, 3);
+
+        auto node = AttributeNode::Make();
+        auto child = AttributeNode::Make();
+        node->AddChild(child);
+
+        SECTION("")
+        {
+        }
+
+        SECTION("")
+        {
+            REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*node) == 2);
+            REQUIRE(*AttributeNode::GetValue<Attr3>(*node) == 3);
+        }
+
+        SECTION("")
+        {
+            REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 2);
+            REQUIRE(*AttributeNode::GetValue<Attr3>(*child) == 3);
+        }
+
+        SECTION("")
+        {
+            REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 2);
+            REQUIRE(*AttributeNode::GetValue<Attr3>(*child) == 3);
+            REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*node) == 2);
+            REQUIRE(*AttributeNode::GetValue<Attr3>(*node) == 3);
+        }
+
+        AttributeNode::SetCache<Attr1>(*node, Attr2);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 2);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 2);
+
+        AttributeNode::SetValue<Attr2>(*node, 3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 3);
+
+        AttributeNode::SetValue<Attr2>(*child, 4);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 3);
+
+        AttributeNode::SetValue<Attr2>(*node, 5);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 5);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 5);
+
+        AttributeNode::SetCache<Attr1>(*node, Attr3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 3);
+
+        node->RemoveChild(child);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 1);
+
+        node->AddChild(child);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 3);
+
+        AttributeNode::SetValue<Attr3>(*node, 4);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 4);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 4);
+    }
+
+    SECTION("cached reference to other reference")
+    {
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr4, 2);
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr3, 1);
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(SInt32, Attr2, Attr3);
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(SInt32, Attr1, Attr2);
+
+        auto node = AttributeNode::Make();
+        auto child = AttributeNode::Make();
+        node->AddChild(child);
+
+        SECTION("")
+        {
+        }
+
+        SECTION("")
+        {
+            REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*node) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr3>(*node) == 1);
+        }
+
+        SECTION("")
+        {
+            REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr3>(*child) == 1);
+        }
+
+        SECTION("")
+        {
+            REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr3>(*child) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*node) == 1);
+            REQUIRE(*AttributeNode::GetValue<Attr3>(*node) == 1);
+        }
+
+        AttributeNode::SetCache<Attr1>(*node, Attr2);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 1);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 1);
+
+        AttributeNode::SetValue<Attr3>(*node, -1);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == -1);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == -1);
+
+        AttributeNode::SetReference<Attr2>(*node, Attr4);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 2);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 2);
+
+        AttributeNode::SetReference<Attr2>(*child, Attr1);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 2);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 2);
+        REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 2);
+        REQUIRE(*AttributeNode::GetValue<Attr2>(*node) == 2);
+
+        AttributeNode::SetValue<Attr2>(*node, 3);
+        REQUIRE(*AttributeNode::GetValue<Attr2>(*node) == 3);
+        REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 3);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 3);
+
+        node->RemoveChild(child);
+        node->AddChild(child);
+        AttributeNode::SetValue<Attr2>(*node, 4);
+        REQUIRE(*AttributeNode::GetValue<Attr2>(*node) == 4);
+        REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 4);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*node) == 4);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 4);
     }
 
     SECTION("computed on same node")
@@ -456,6 +649,47 @@ TEST_CASE("AttributeNode")
 
             REQUIRE(*AttributeNode::GetValue<Attr3>(*child) == 0);
         }
+
+        SECTION("simple cache")
+        {
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr1, 42);
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr2, 0);
+
+            auto parent = AttributeNode::Make();
+            AttributeNode::SetValue<Attr1>(*parent, 24);
+
+            auto child = AttributeNode::Make();
+            AttributeNode::SetCache<Attr2>(*child, Attr1);
+
+            SECTION("")
+            {
+                REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 42);
+            }
+
+            parent->AddChild(child);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 24);
+
+            AttributeNode::SetValue<Attr1>(*parent, 123);
+            REQUIRE(*AttributeNode::GetValue<Attr2>(*child) == 123);
+        }
+
+        SECTION("indirect cache update")
+        {
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, AttrA, 42);
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(SInt32, AttrB, AttrA);
+            FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, AttrC, 0);
+
+            auto parent = AttributeNode::Make();
+            AttributeNode::SetValue<AttrA>(*parent, 24);
+
+            auto child = AttributeNode::Make();
+            AttributeNode::SetValue<AttrA>(*child, 42);
+            AttributeNode::SetCache<AttrC>(*child, AttrB);
+
+            REQUIRE(*AttributeNode::GetValue<AttrC>(*child) == 42);
+
+            parent->AddChild(child); REQUIRE(*AttributeNode::GetValue<AttrC>(*child) == 42);
+        }
     }
 
     SECTION("remove child")
@@ -559,5 +793,41 @@ TEST_CASE("AttributeNode")
         parent->AddChild(child);
         REQUIRE(*AttributeNode::GetValue<Attr2>(*parent) == 42);
         REQUIRE(*AttributeNode::GetValue<Attr2>(*descendant) == 42);
+    }
+
+    SECTION("Glitch-less")
+    {
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr1, 1);
+        FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(SInt32, Attr2, 42);
+
+        auto parent = AttributeNode::Make();
+        auto child = AttributeNode::Make();
+        parent->AddChild(child);
+
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 1);
+
+        struct Listener
+        {
+            Shared<AttributeNode> child;
+
+            auto GetTracker() -> Weak<void>
+            {
+                return child;
+            }
+
+            auto ReceiveAttributeEvent(Event<>& event) -> Bool
+            {
+                REQUIRE(event.Is<AttributeEvent::Invalidated>());
+                REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 42);
+                return false;
+            }
+        };
+
+        auto listener = Listener {
+            .child = child,
+        };
+        AttributeNode::ConnectAttributeEvent<Attr1>(*child, listener, &Listener::ReceiveAttributeEvent);
+        AttributeNode::SetReference<Attr1>(*child, Attr2);
+        REQUIRE(*AttributeNode::GetValue<Attr1>(*child) == 42);
     }
 }

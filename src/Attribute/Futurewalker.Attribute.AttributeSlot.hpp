@@ -33,21 +33,15 @@ public:
     auto GetOwner() -> Shared<AttributeNode>;
     auto SetOwner(Shared<AttributeNode> owner) -> void;
 
-    auto GetEventReceiver() -> EventReceiver&;  
-
+public:
     auto AddUpdateNumber(UInt64 const number) -> void;
     auto RemoveUpdateNumber(UInt64 const number) -> Bool;
 
-    auto GetCacheUpdateNumber() const -> UInt64;
-    auto SetCacheUpdateNumber(UInt64 const number) -> void;
+    auto GetMarkUpdateNumber() const -> UInt64;
+    auto SetMarkUpdateNumber(UInt64 const number) -> void;
 
     auto GetRewireUpdateNumber() const -> UInt64;
     auto SetRewireUpdateNumber(UInt64 number) -> void;
-
-    auto HasEventConnection() const -> Bool;
-
-    auto GetValueChanged() const -> Bool;
-    auto SetValueChanged(Bool const changed) -> void;
 
     auto GetDescription() -> StaticAttributeBaseRef;
     auto SetDescription(StaticAttributeBaseRef const& description) -> void;
@@ -58,16 +52,16 @@ public:
     auto ClearValueCache() -> void;
 
     auto GetReferenceCache() const -> boost::container::small_vector<StaticAttributeBaseRef, 4> const&;
-    auto SetReferenceCache(std::span<StaticAttributeBaseRef const> const references) -> Bool;
-    auto ClearReferenceCache() -> void;
-
     auto GetComputeFunctionCache() const -> AttributeComputeFunction const&;
-    auto SetComputeFunctionCache(AttributeComputeFunction const& computeFunction) -> Bool;
+    auto GetReferenceKindCache() const -> StaticAttributeReferenceKind;
+    auto SetFunctionCache(AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references, StaticAttributeReferenceKind const referenceKind) -> Bool;
+    auto ClearFunctionCache() -> void;
 
     auto GetReferences() -> boost::container::small_vector<StaticAttributeBaseRef, 4> const&;
     auto GetComputeFunction() const -> AttributeComputeFunction const&;
-    auto SetValue(AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references) -> void;
-    auto ClearValue() -> void;
+    auto GetReferenceKind() const -> StaticAttributeReferenceKind;
+    auto SetFunction(AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references, StaticAttributeReferenceKind const referenceKind) -> Bool;
+    auto ClearFunction() -> void;
 
     auto GetValueDependentSlots() const -> SharedArray<Weak<AttributeSlot>>;
     auto SetValueDependentSlots(std::span<Shared<AttributeSlot> const> const slots) -> void;
@@ -98,19 +92,19 @@ private:
     Weak<AttributeSlot> _self;
     Weak<AttributeNode> _owner;
     boost::container::small_vector<UInt64, 4> _updateNumbers;
-    UInt64 _cacheUpdateNumber = 0U;
+    UInt64 _markUpdateNumber = 0U;
     UInt64 _rewireUpdateNumber = 0U;
-    Bool _valueChanged = false;
     StaticAttributeBaseRef _description;
     Optional<AttributeValue> _valueCache;
     boost::container::small_vector<StaticAttributeBaseRef, 4> _references;
     boost::container::small_vector<StaticAttributeBaseRef, 4> _referenceCache;
     AttributeComputeFunction _computeFunction;
     AttributeComputeFunction _computeFunctionCache;
+    StaticAttributeReferenceKind _referenceKind = StaticAttributeReferenceKind::Direct;
+    StaticAttributeReferenceKind _referenceKindCache = StaticAttributeReferenceKind::Direct;
     SharedArray<Weak<AttributeSlot>> _valueDependentSlots;
     SharedArray<Weak<AttributeSlot>> _valueDependantSlots;
     Weak<AttributeSlot> _sourceDependentSlot;
     SharedArray<Weak<AttributeSlot>> _sourceDependantSlots;
-    EventReceiver _eventReceiver;
 };
 }

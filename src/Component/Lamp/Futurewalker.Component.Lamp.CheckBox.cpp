@@ -210,7 +210,7 @@ auto CheckBox::ReceiveEvent(Event<>& event) -> Bool
 
 auto CheckBox::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InvalidateVisual();
     }

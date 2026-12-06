@@ -6,7 +6,8 @@
 #include "Futurewalker.Attribute.AttributeSlot.hpp"
 #include "Futurewalker.Attribute.AttributeValue.hpp"
 #include "Futurewalker.Attribute.StaticAttribute.hpp"
-#include "Futurewalker.Attribute.AttributeSlotCacheType.hpp"
+#include "Futurewalker.Attribute.AttributeSlotMapType.hpp"
+#include "Futurewalker.Attribute.AttributeNotifySlotArrayType.hpp"
 
 #include "Futurewalker.Base.Debug.hpp"
 
@@ -61,6 +62,11 @@ public:
     template <class T, class Owner>
     static auto SetReference(Owner& owner, StaticAttributeRef<T> attribute, StaticAttributeRef<T> reference) -> void;
 
+    template <auto const& Attribute, class Owner>
+    static auto SetCache(Owner& owner, StaticAttributeRef<ValueTypeOf<Attribute>> reference) -> void;
+    template <class T, class Owner>
+    static auto SetCache(Owner& owner, StaticAttributeRef<T> attribute, StaticAttributeRef<T> reference) -> void;
+
     template <auto const& Attribute, class Owner, class F, class... Ts>
     static auto SetFunction(Owner& owner, F&& f, StaticAttributeRef<Ts>... references) -> void;
     template <class T, class Owner, class F, class... Ts>
@@ -94,11 +100,12 @@ private:
     auto IsAncestorOf(ReferenceArg<AttributeNode const> node) const -> Bool;
 
     auto AddAttributeSlot(StaticAttributeBaseRef description) -> Shared<AttributeSlot>;
-    auto AddAttributeSlotCore(StaticAttributeBaseRef description, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Shared<AttributeSlot>;
-    auto AddAttributeSlotWithValue(StaticAttributeBaseRef description, AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references) -> Shared<AttributeSlot>;
+    auto AddAttributeSlotCore(StaticAttributeBaseRef description, UInt64 const updateNumber) -> Shared<AttributeSlot>;
+    auto AddAttributeSlotWithFunctionCore(StaticAttributeBaseRef description, AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references, StaticAttributeReferenceKind const referenceKind) -> Shared<AttributeSlot>;
     auto ResetAttributeSlot(StaticAttributeBaseRef description) -> void;
     auto SetAttributeSlotValue(StaticAttributeBaseRef description, AttributeValue const& value) -> void;
     auto SetAttributeSlotReference(StaticAttributeBaseRef description, StaticAttributeBaseRef const reference) -> void;
+    auto SetAttributeSlotCache(StaticAttributeBaseRef description, StaticAttributeBaseRef const reference) -> void;
     auto SetAttributeComputeFunction(StaticAttributeBaseRef description, AttributeComputeFunction const& computeFunction, std::span<StaticAttributeBaseRef const> const references) -> void;
 
     auto InsertAttributeSlot(StaticAttributeBaseRef description) -> Shared<AttributeSlot>;
@@ -109,34 +116,41 @@ private:
 
     auto MeasureMinDistanceToReferencedSlots(StaticAttributeBaseRef reference, SInt32& minDistance) const -> void;
 
-    auto ResolveSource(StaticAttributeBaseRef reference, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Shared<AttributeSlot>;
-    auto ResolveValue(StaticAttributeBaseRef reference, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Shared<AttributeSlot>;
-    auto ResolveValueCore(StaticAttributeBaseRef reference, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Shared<AttributeSlot>;
+    auto ResolveSource(StaticAttributeBaseRef reference, UInt64 const updateNumber) -> Shared<AttributeSlot>;
+    auto ResolveValue(StaticAttributeBaseRef reference, UInt64 const updateNumber) -> Shared<AttributeSlot>;
+    auto ResolveValueCore(StaticAttributeBaseRef reference, UInt64 const updateNumber) -> Shared<AttributeSlot>;
     auto ResolveReferences(StaticAttributeBaseRef reference, SInt32& depth) const -> boost::container::small_vector<StaticAttributeBaseRef, 4> const&;
 
-    enum class UpdateFlag
-    {
-        None = 0,
-        Full = 1 << 0, // Traverse entire value dependency graph.
-    };
-    using SlotMap = boost::unordered_map<AttributeId, Shared<AttributeSlot>>;
-    auto RewireSlotOnAddChildAtIterator(SlotMap::iterator& it, Shared<AttributeNode> const& child, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Bool;
-    auto RewireSlotOnAddChild(Shared<AttributeSlot>& slot, Shared<AttributeSlot> const& start, Shared<AttributeNode> const& child, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> void;
-    auto RewireSlotOnAddChildCore(Shared<AttributeSlot>&& slot, Shared<AttributeNode> const& child, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> void;
-    auto RewireValueDependantSlotsOnAddChild(Shared<AttributeSlot> const& slot, Shared<AttributeSlot> const& start, Shared<AttributeNode> const& child, UInt64 const updateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> void;
-    auto UpdateSlotCacheRecursive(AttributeSlot& slot, Flags<UpdateFlag> const flags, UInt64 cacheUpdateNumber, UInt64 const notifyUpdateNumber, std::vector<Weak<AttributeSlot>>& notifySlots) -> Bool;
-    auto NotifyValueChangedRecursive(AttributeSlot& slot, UInt64 const updateNumber) -> void;
+    auto EvaluateValue(StaticAttributeBaseRef reference) -> Shared<AttributeSlot>;
+    auto EvaluateValueCore(AttributeSlot& slot) -> Bool;
 
-    static auto NotifyValueChangedRecursiveAll(std::vector<Weak<AttributeSlot>> const& notifySlots, UInt64 const updateNumber) -> void;
+    using SlotMap = boost::unordered_map<AttributeId, Shared<AttributeSlot>>;
+    auto RewireSlotOnAddChildAtIterator(AttributeId const& id, Shared<AttributeNode> const& child, UInt64 const updateNumber, AttributeNotifySlotArray& notifySlots) -> Bool;
+    auto RewireSlotOnAddChild(Shared<AttributeSlot>& slot, Shared<AttributeSlot> const& start, Shared<AttributeNode> const& child, UInt64 const updateNumber, AttributeNotifySlotArray& notifySlots) -> void;
+    auto RewireSlotOnAddChildCore(Shared<AttributeSlot>&& slot, Shared<AttributeNode> const& child, UInt64 const updateNumber, AttributeNotifySlotArray& notifySlots) -> void;
+    auto RewireValueDependantSlotsOnAddChild(Shared<AttributeSlot> const& slot, Shared<AttributeSlot> const& start, Shared<AttributeNode> const& child, UInt64 const updateNumber, AttributeNotifySlotArray& notifySlots) -> void;
+    auto InvalidateSlot(Shared<AttributeSlot> const& slot, UInt64 const updateNumber, Bool const notifyThisSlot, AttributeNotifySlotArray* notifySlots) -> void;
+    auto UpdateSlotByComputeFunction(Bool& functionChanged, AttributeSlot& slot, UInt64 const updateNumber) -> Bool;
+    auto UpdateSlotBySourceDependentSlot(Bool& functionChanged, AttributeSlot& slot, UInt64 const updateNumber, Bool const useResolveValueCore) -> Bool;
+    auto UpdateSlotByDefaultDescription(Bool& functionChanged, AttributeSlot& slot, UInt64 const updateNumber, Bool const useResolveValueCore) -> void;
+    auto InvalidateSlotCore(AttributeSlot& slot, UInt64 const markUpdateNumber, UInt64 const updateNumber, Bool const invalidateSourceDependantSlots, Bool const invalidateValueDependantSlots, AttributeNotifySlotArray* notifySlots) -> void;
+    auto NotifyInvalidatedRecursive(AttributeSlot& slot, UInt64 const updateNumber) -> void;
+    auto GetTemporaryNotifySlotArray() -> AttributeNotifySlotArray;
+
+    auto InternalHasAttributeConnection(AttributeId const attributeId) const -> Bool;
+    auto InternalSendAttributeEvent(AttributeId const attributeId, Event<>& event) -> Bool;
+
+    static auto NotifyInvalidatedRecursiveAll(AttributeNotifySlotArray const& notifySlots, UInt64 const updateNumber) -> void;
 
     static auto CheckReferenceLoop(StaticAttributeBaseRef reference) -> Bool;
 
 private:
+    UniqueAttributeNodeId _id;
     Weak<AttributeNode> _self;
     Weak<AttributeNode> _parent;
     AttributeNodeList _children;
-    Shared<AttributeSlotCache> _slotCache;
-    SlotMap _slots;
+    Shared<AttributeSlotMap> _slotMap;
+    Signal<Bool(Event<>&), SignalCombinerAnyOfMatched> _signal;
 };
 
 ///
@@ -171,11 +185,9 @@ auto AttributeNode::GetValue(Owner& owner, StaticAttributeRef<T> attribute) -> O
 
         node.AddAttributeSlot(attribute);
 
-        auto const id = attribute.Get().GetId();
-
-        if (auto const slot = node.FindAttributeSlot(id))
+        if (auto const slot = node.EvaluateValue(attribute))
         {
-            if (auto const cache = slot->GetValueCache())
+            if (auto const& cache = slot->GetValueCache())
             {
                 return cache->template GetValue<T>();
             }
@@ -247,6 +259,39 @@ auto AttributeNode::SetReference(Owner& owner, StaticAttributeRef<T> attribute, 
     {
         auto& node = owner.GetAttributeNode();
         node.SetAttributeSlotReference(attribute, reference);
+    }
+}
+
+///
+/// @brief Set cached reference of attribute
+///
+/// @tparam Attribute Attribute
+/// @tparam Reference Reference to other attribute
+///
+/// @param[in] owner Reference to owner of AttributeNode
+///
+template <auto const& Attribute, class Owner>
+auto AttributeNode::SetCache(Owner& owner, StaticAttributeRef<ValueTypeOf<Attribute>> reference) -> void
+{
+    static_assert(Concepts::SpecializationOf<std::remove_cv_t<std::remove_reference_t<decltype(Attribute)>>, StaticAttribute>);
+    auto constexpr attribute = StaticReference(Attribute);
+    return SetCache(owner, attribute, reference);
+}
+
+///
+/// @brief Set cached reference of attribute.
+///
+/// @param[in] owner Reference to owner of AttributeNode.
+/// @param[in] attribute Description of attribute.
+/// @param[in] reference Reference to another attribute.
+///
+template <class T, class Owner>
+auto AttributeNode::SetCache(Owner& owner, StaticAttributeRef<T> attribute, StaticAttributeRef<T> reference) -> void
+{
+    if (CheckReferenceLoop(attribute))
+    {
+        auto& node = owner.GetAttributeNode();
+        node.SetAttributeSlotCache(attribute, reference);
     }
 }
 
@@ -345,10 +390,9 @@ auto AttributeNode::ConnectAttributeEvent(Owner& owner, StaticAttributeRef<T> at
     if (CheckReferenceLoop(attribute))
     {
         auto& node = owner.GetAttributeNode();
-        if (auto slot = node.AddAttributeSlot(attribute))
-        {
-            return EventReceiver::Connect(*slot, std::forward<Observer>(observer), std::forward<Function>(function));
-        }
+        node.AddAttributeSlot(attribute);
+        auto const slotNumber = static_cast<SlotNumber>(static_cast<UInt64>(attribute.Get().GetId()));
+        return SignalFunction::ConnectWithNumber(node._signal, slotNumber, std::forward<Observer>(observer), std::forward<Function>(function));
     }
     return {};
 }
@@ -384,7 +428,6 @@ auto AttributeNode::GetObserver(Owner& owner, StaticAttributeRef<T> attribute) -
     if (CheckReferenceLoop(attribute))
     {
         auto& node = owner.GetAttributeNode();
-        node.AddAttributeSlot(attribute);
         return AttributeObserver<T>(PassKey<AttributeNode>(), node._self, attribute);
     }
     return AttributeObserver<T>(PassKey<AttributeNode>(), Weak<AttributeNode>(), attribute);

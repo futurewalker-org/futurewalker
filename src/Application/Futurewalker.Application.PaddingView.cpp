@@ -115,7 +115,7 @@ auto PaddingView::Arrange(ArrangeScope& scope) -> void
 
 auto PaddingView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InvalidateLayout();
     }

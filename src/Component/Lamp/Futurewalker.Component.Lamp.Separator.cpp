@@ -169,9 +169,9 @@ auto Separator::Draw(DrawScope& scope) -> void
 
 auto Separator::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
-        auto const id = event.As<AttributeEvent::ValueChanged>()->GetId();
+        auto const id = event.As<AttributeEvent::Invalidated>()->GetId();
         if (id == _orientation.GetAttributeId() || id == _layoutThickness.GetAttributeId())
         {
             InternalUpdateLayout();

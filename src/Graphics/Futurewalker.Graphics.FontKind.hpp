@@ -20,7 +20,7 @@ using FontKind = Identifier<UInt64, class IdTagFontKind>;
 ///
 /// @brief Identifier of named font kind.
 ///
-using UniqueFontKind = UniqueIdentifier<class IdTagFontKind>;
+using UniqueFontKind = UniqueIdentifier<UInt64, class IdTagFontKind>;
 
 ///
 /// @brief Named identifier of generic sans serif font.

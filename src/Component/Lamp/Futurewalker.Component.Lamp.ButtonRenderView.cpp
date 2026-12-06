@@ -276,7 +276,7 @@ auto ButtonRenderView::ReceiveEvent(Event<>& event) -> Bool
 ///
 auto ButtonRenderView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InvalidateVisual();
     }

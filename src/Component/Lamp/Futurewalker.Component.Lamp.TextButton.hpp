@@ -38,24 +38,11 @@ public:
 protected:
     auto Initialize() -> void override;
     auto ReceiveEvent(Event<>& event) -> Bool;
-    auto ReceiveAttributeEvent(Event<>& event) -> Bool;
 
 private:
     Shared<ButtonView> _buttonView;
     Shared<PaddingView> _paddingView;
     Shared<ConstrainedView> _constrainedView;
-    AttributeAccessor<RGBAColor> _textColor;
-    AttributeAccessor<RGBAColor> _disabledTextColor;
-    AttributeAccessor<Graphics::FontSize> _textFontSize;
-    AttributeAccessor<Graphics::FontWeight> _textFontWeight;
-    AttributeAccessor<Graphics::FontWidth> _textFontWidth;
-    AttributeAccessor<Graphics::FontSlant> _textFontSlant;
-    AttributeAccessor<Graphics::FontFamily> _textFontFamily;
-    AttributeAccessor<TextViewHorizontalAlignment> _textHorizontalAlignment;
-    AttributeAccessor<TextViewVerticalAlignment> _textVerticalAlignment;
-    AttributeAccessor<TextViewVerticalTrim> _textVerticalTrim;
-    AttributeAccessor<RGBAColor> _iconColor;
-    AttributeAccessor<RGBAColor> _disabledIconColor;
 };
 }
 }

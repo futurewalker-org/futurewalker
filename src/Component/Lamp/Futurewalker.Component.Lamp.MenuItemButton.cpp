@@ -56,14 +56,32 @@ auto MenuItemButton::Initialize() -> void
     _buttonView->SetCornerRadius(MenuItemButtonStyle::CornerRadius);
     AddChildBack(_buttonView);
 
-    _textColor.BindAndConnectAttribute(*this, &MenuItemButton::ReceiveAttributeEvent, MenuItemButtonStyle::TextColor);
-    _textAlpha.BindAndConnectAttribute(*this, &MenuItemButton::ReceiveAttributeEvent, MenuItemButtonStyle::TextAlpha);
-    _textDisabledColor.BindAndConnectAttribute(*this, &MenuItemButton::ReceiveAttributeEvent, MenuItemButtonStyle::DisabledTextColor);
-    _textDisabledAlpha.BindAndConnectAttribute(*this, &MenuItemButton::ReceiveAttributeEvent, MenuItemButtonStyle::DisabledTextAlpha);
-    _iconColor.BindAndConnectAttribute(*this, &MenuItemButton::ReceiveAttributeEvent, MenuItemButtonStyle::IconColor);
-    _iconAlpha.BindAndConnectAttribute(*this, &MenuItemButton::ReceiveAttributeEvent, MenuItemButtonStyle::IconAlpha);
-    _iconDisabledColor.BindAndConnectAttribute(*this, &MenuItemButton::ReceiveAttributeEvent, MenuItemButtonStyle::DisabledIconColor);
-    _iconDisabledAlpha.BindAndConnectAttribute(*this, &MenuItemButton::ReceiveAttributeEvent, MenuItemButtonStyle::DisabledIconAlpha);
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeTextColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Channel, AttributeTextAlphaCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeTextDisabledColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Channel, AttributeTextDisabledAlphaCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeIconColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Channel, AttributeIconAlphaCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeIconDisabledColorCache, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Channel, AttributeIconDisabledAlphaCache, {});
+
+    AttributeNode::SetCache<AttributeTextColorCache>(*this, MenuItemButtonStyle::TextColor);
+    AttributeNode::SetCache<AttributeTextAlphaCache>(*this, MenuItemButtonStyle::TextAlpha);
+    AttributeNode::SetCache<AttributeTextDisabledColorCache>(*this, MenuItemButtonStyle::DisabledTextColor);
+    AttributeNode::SetCache<AttributeTextDisabledAlphaCache>(*this, MenuItemButtonStyle::DisabledTextAlpha);
+    AttributeNode::SetCache<AttributeIconColorCache>(*this, MenuItemButtonStyle::IconColor);
+    AttributeNode::SetCache<AttributeIconAlphaCache>(*this, MenuItemButtonStyle::IconAlpha);
+    AttributeNode::SetCache<AttributeIconDisabledColorCache>(*this, MenuItemButtonStyle::DisabledIconColor);
+    AttributeNode::SetCache<AttributeIconDisabledAlphaCache>(*this, MenuItemButtonStyle::DisabledIconAlpha);
+
+    AttributeNode::SetReference<TextViewStyle::Color>(*_buttonView, AttributeTextColorCache);
+    AttributeNode::SetReference<TextViewStyle::Alpha>(*_buttonView, AttributeTextAlphaCache);
+    AttributeNode::SetReference<TextViewStyle::DisabledColor>(*_buttonView, AttributeTextDisabledColorCache);
+    AttributeNode::SetReference<TextViewStyle::DisabledAlpha>(*_buttonView, AttributeTextDisabledAlphaCache);
+    AttributeNode::SetReference<IconViewStyle::Color>(*_buttonView, AttributeIconColorCache);
+    AttributeNode::SetReference<IconViewStyle::Alpha>(*_buttonView, AttributeIconAlphaCache);
+    AttributeNode::SetReference<IconViewStyle::DisabledColor>(*_buttonView, AttributeIconDisabledColorCache);
+    AttributeNode::SetReference<IconViewStyle::DisabledAlpha>(*_buttonView, AttributeIconDisabledAlphaCache);
 
     EventReceiver::Connect(*this, *this, &MenuItemButton::ReceiveEvent);
 }
@@ -102,25 +120,6 @@ auto MenuItemButton::ReceiveEvent(Event<>& event) -> Bool
             }
             return true;
         }
-    }
-    return false;
-}
-
-auto MenuItemButton::ReceiveAttributeEvent(Event<>& event) -> Bool
-{
-    if (event.Is<AttributeEvent::ValueChanged>())
-    {
-        // Text view styles
-        AttributeNode::SetValue<TextViewStyle::Color>(*_buttonView, _textColor.GetValueOrDefault());
-        AttributeNode::SetValue<TextViewStyle::Alpha>(*_buttonView, _textAlpha.GetValueOrDefault());
-        AttributeNode::SetValue<TextViewStyle::DisabledColor>(*_buttonView, _textDisabledColor.GetValueOrDefault());
-        AttributeNode::SetValue<TextViewStyle::DisabledAlpha>(*_buttonView, _textDisabledAlpha.GetValueOrDefault());
-
-        // Icon view styles
-        AttributeNode::SetValue<IconViewStyle::Color>(*_buttonView, _iconColor.GetValueOrDefault());
-        AttributeNode::SetValue<IconViewStyle::Alpha>(*_buttonView, _iconAlpha.GetValueOrDefault());
-        AttributeNode::SetValue<IconViewStyle::DisabledColor>(*_buttonView, _iconDisabledColor.GetValueOrDefault());
-        AttributeNode::SetValue<IconViewStyle::DisabledAlpha>(*_buttonView, _iconDisabledAlpha.GetValueOrDefault());
     }
     return false;
 }

@@ -26,8 +26,6 @@
 
 #include <Futurewalker.Async.AsyncFunction.hpp>
 
-#include <Futurewalker.Attribute.AttributeSlotCache.hpp>
-
 #include <Futurewalker.Event.EventReceiver.hpp>
 #include <Futurewalker.Event.EventWaiter.hpp>
 

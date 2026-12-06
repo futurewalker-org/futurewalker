@@ -125,9 +125,9 @@ auto IconView::Draw(DrawScope& scope) -> void
 
 auto IconView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
-        auto const id = event.As<AttributeEvent::ValueChanged>()->GetId();
+        auto const id = event.As<AttributeEvent::Invalidated>()->GetId();
         if (id == _size.GetAttributeId())
         {
             InvalidateLayout();

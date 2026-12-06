@@ -460,7 +460,7 @@ auto TextView::Draw(DrawScope& scope) -> void
 ///
 auto TextView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InvalidateFontCache();
         InvalidateLayoutCache();

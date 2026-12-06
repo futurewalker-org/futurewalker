@@ -21,7 +21,7 @@ using ViewLayerList = std::list<Shared<ViewLayer>>;
 using ViewLayerArray = std::vector<Shared<ViewLayer>>;
 using ViewLayerKind = Identifier<UInt64, TypeTag<ViewLayer, 0>>;
 using ViewLayerId = Identifier<UInt64, TypeTag<ViewLayer, 1>>;
-using UniqueViewLayerKind = UniqueIdentifier<ViewLayerKind::TagType>;
-using UniqueViewLayerId = UniqueIdentifier<ViewLayerId::TagType>;
+using UniqueViewLayerKind = UniqueIdentifier<UInt64, ViewLayerKind::TagType>;
+using UniqueViewLayerId = UniqueIdentifier<UInt64, ViewLayerId::TagType>;
 }
 }

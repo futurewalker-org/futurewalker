@@ -159,7 +159,7 @@ auto SizedView::Measure(MeasureScope& scope) -> void
 
 auto SizedView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InvalidateLayout();
     }

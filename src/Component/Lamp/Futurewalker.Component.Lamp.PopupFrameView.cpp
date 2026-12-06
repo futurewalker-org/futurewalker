@@ -104,7 +104,7 @@ auto PopupFrameView::Draw(DrawScope& scope) -> void
 
 auto PopupFrameView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InvalidateVisual();
     }

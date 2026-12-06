@@ -16,10 +16,10 @@ namespace FW_EXPORT
 ///
 /// @param[in] Tag Tag type.
 ///
-template <class Tag>
+template <class Value, class Tag>
 class UniqueIdentifier final : NonCopyable
 {
-    using ValueType = UInt64;
+    using ValueType = Value;
     using TagType = Tag;
     using IdentifierType = Identifier<ValueType, TagType>;
 
@@ -45,6 +45,6 @@ private:
 ///
 /// @brief Generic unique ID type.
 ///
-using UniqueId = UniqueIdentifier<void>;
+using UniqueId = UniqueIdentifier<UInt64, void>;
 }
 }

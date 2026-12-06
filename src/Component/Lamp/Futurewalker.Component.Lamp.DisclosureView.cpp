@@ -95,7 +95,7 @@ auto DisclosureView::Draw(DrawScope& scope) -> void
 
 auto DisclosureView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         UpdateContentVisibility();
         InvalidateLayout();

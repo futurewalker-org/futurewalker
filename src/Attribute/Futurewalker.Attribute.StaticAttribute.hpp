@@ -49,7 +49,8 @@ public:
           name,
 #endif
           AttributeComputeFunction::MakeValue(AttributeValue(value)),
-          {});
+          {},
+          StaticAttributeReferenceKind::Direct);
     }
 
     ///
@@ -70,7 +71,30 @@ public:
           name,
 #endif
           AttributeComputeFunction::MakeFunction([](std::span<AttributeValue const> const references) -> AttributeValue { return references[0]; }),
-          {&reference, 1});
+          {&reference, 1},
+          StaticAttributeReferenceKind::Direct);
+    }
+
+    ///
+    /// @brief Create new attribute with default cached reference.
+    ///
+    /// @param reference Initial reference value of attribute.
+    ///
+    template <auto const& Reference>
+    static auto MakeWithDefaultCache(
+#if FW_ENABLE_DEBUG
+      Pointer<char const> name
+#endif
+      ) -> StaticAttribute<T>
+    {
+        auto const reference = StaticAttributeBaseRef(Reference);
+        return StaticAttribute<T>(
+#if FW_ENABLE_DEBUG
+          name,
+#endif
+          AttributeComputeFunction::MakeFunction([](std::span<AttributeValue const> const references) -> AttributeValue { return references[0]; }),
+          {&reference, 1},
+          StaticAttributeReferenceKind::Cache);
     }
 
     ///
@@ -93,7 +117,8 @@ public:
           name,
 #endif
           AttributeComputeFunction::MakeFunctionWrapper<T, typename std::remove_reference_t<decltype(References)>::ValueType...>(f),
-          references);
+          references,
+          StaticAttributeReferenceKind::Direct);
     }
 
 private:
@@ -104,13 +129,15 @@ private:
       Pointer<char const> name,
 #endif
       AttributeComputeFunction const& computeFunction,
-      std::span<StaticAttributeBaseRef const> const references)
+      std::span<StaticAttributeBaseRef const> const references,
+      StaticAttributeReferenceKind const referenceKind)
       : StaticAttributeBase {
 #if FW_ENABLE_DEBUG
             name,
 #endif
             computeFunction,
-            references}
+            references,
+            referenceKind}
     {
     }
 };

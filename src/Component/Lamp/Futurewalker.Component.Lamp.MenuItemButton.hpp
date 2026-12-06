@@ -38,7 +38,6 @@ public:
 protected:
     auto Initialize() -> void override;
     auto ReceiveEvent(Event<>& event) -> Bool;
-    auto ReceiveAttributeEvent(Event<>& event) -> Bool;
 
 private:
     Bool _pointerDown = false;
@@ -46,14 +45,6 @@ private:
     Bool _keyDown = false;
     Shared<ContainerView> _container;
     Shared<MenuButtonView> _buttonView;
-    AttributeAccessor<RGBAColor> _iconColor;
-    AttributeAccessor<RGBAColor> _iconDisabledColor;
-    AttributeAccessor<RGBAColor> _textColor;
-    AttributeAccessor<RGBAColor> _textDisabledColor;
-    AttributeAccessor<Channel> _iconAlpha;
-    AttributeAccessor<Channel> _iconDisabledAlpha;
-    AttributeAccessor<Channel> _textAlpha;
-    AttributeAccessor<Channel> _textDisabledAlpha;
 };
 }
 }

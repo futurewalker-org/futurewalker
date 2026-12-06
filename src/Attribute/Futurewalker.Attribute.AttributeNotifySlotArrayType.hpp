@@ -5,5 +5,5 @@
 
 namespace FW_DETAIL_NS
 {
-class AttributeSlotCache;
+class AttributeNotifySlotArray;
 }

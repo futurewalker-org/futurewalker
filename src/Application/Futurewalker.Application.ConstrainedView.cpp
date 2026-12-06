@@ -96,7 +96,7 @@ auto ConstrainedView::Measure(MeasureScope& scope) -> void
 
 auto ConstrainedView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InvalidateLayout();
         return true;

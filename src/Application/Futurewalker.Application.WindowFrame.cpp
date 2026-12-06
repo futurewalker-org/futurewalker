@@ -151,7 +151,7 @@ auto WindowFrame::ReceiveEvent(Event<>& event) -> Bool
 ///
 auto WindowFrame::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         UpdateAreaManager();
     }

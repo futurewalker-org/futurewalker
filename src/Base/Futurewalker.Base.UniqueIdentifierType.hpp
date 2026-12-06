@@ -7,7 +7,7 @@ namespace FW_DETAIL_NS
 {
 namespace FW_EXPORT 
 {
-template <class Tag>
+template <class Value, class Tag>
 class UniqueIdentifier;
 }
 }

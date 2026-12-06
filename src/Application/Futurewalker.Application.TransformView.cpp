@@ -114,7 +114,7 @@ auto TransformView::Draw(DrawScope& scope) -> void
 
 auto TransformView::ReceiveAttributeEvent(Event<>& event) -> Bool
 {
-    if (event.Is<AttributeEvent::ValueChanged>())
+    if (event.Is<AttributeEvent::Invalidated>())
     {
         InvalidateVisual();
         return true;
