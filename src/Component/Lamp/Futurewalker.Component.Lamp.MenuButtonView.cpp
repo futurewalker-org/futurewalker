@@ -219,16 +219,22 @@ auto MenuButtonView::ReceiveEvent(Event<>& event) -> Bool
         {
             if (event.Is<PointerEvent::Motion::Down>())
             {
-                _buttonView->SetDown(true);
-                RequestFocus(FocusReason::Pointer);
-                auto buttonEvent = Event<>(Event<MenuButtonViewEvent::Down>());
-                SendEvent(buttonEvent);
+                if (event.As<PointerEvent::Motion::Down>()->GetButton() == PointerButton::Button1)
+                {
+                    _buttonView->SetDown(true);
+                    RequestFocus(FocusReason::Pointer);
+                    auto buttonEvent = Event<>(Event<MenuButtonViewEvent::Down>());
+                    SendEvent(buttonEvent);
+                }
             }
             else if (event.Is<PointerEvent::Motion::Up>())
             {
-                _buttonView->SetDown(false);
-                auto buttonEvent = Event<>(Event<MenuButtonViewEvent::Up>());
-                SendEvent(buttonEvent);
+                if (event.As<PointerEvent::Motion::Up>()->GetButton() == PointerButton::Button1)
+                {
+                    _buttonView->SetDown(false);
+                    auto buttonEvent = Event<>(Event<MenuButtonViewEvent::Up>());
+                    SendEvent(buttonEvent);
+                }
             }
             else if (event.Is<PointerEvent::Motion::Enter>())
             {
@@ -245,7 +251,7 @@ auto MenuButtonView::ReceiveEvent(Event<>& event) -> Bool
             }
             else if (event.Is<PointerEvent::Motion::Move>())
             {
-                if (event.As<PointerEvent::Motion::Move>()->GetButtons() != PointerButtonFlag::None)
+                if (event.As<PointerEvent::Motion::Move>()->GetButtons().Contains(PointerButtonFlag::Button1))
                 {
                     _buttonView->SetDown(true);
                 }
