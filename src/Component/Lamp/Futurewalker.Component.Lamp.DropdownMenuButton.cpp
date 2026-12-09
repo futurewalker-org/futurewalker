@@ -92,19 +92,26 @@ auto DropdownMenuButton::SetItems(std::span<const ItemInfo> items) -> void
     UpdateItems();
 }
 
-auto DropdownMenuButton::GetCurrentIndex() const -> SInt64
+auto DropdownMenuButton::GetSelectedIndex() const -> SInt64
 {
-    return _currentIndex;
+    return _selectedIndex;
 }
 
-auto DropdownMenuButton::SetCurrentIndex(SInt64 const index) -> void
+///
+/// @brief Set selected item by index.
+///
+/// @param[in] index Index of the item to select. If -1, the current selection will be cleared.
+///
+/// @note This function will not trigger any events.
+///
+auto DropdownMenuButton::SetSelectedIndex(SInt64 const index) -> void
 {
     if (index < -1 || index >= static_cast<SInt64>(_items.size()))
     {
-        FW_DEBUG_LOG_ERROR("DropdownMenuButton::SetCurrentIndex: Index out of bounds");
+        FW_DEBUG_LOG_ERROR("DropdownMenuButton::SetSelectedIndex: Index out of bounds");
         return;
     }
-    _currentIndex = index;
+    _selectedIndex = index;
     UpdateButtonText();
 }
 
@@ -181,13 +188,25 @@ auto DropdownMenuButton::ReceiveEvent(Event<>& event) -> Bool
     {
         if (event.Is<MenuItemButtonEvent::Up>())
         {
-            DestroyPopup();
-
             auto const sender = event.As<MenuItemButtonEvent>()->GetSender();
 
+            auto notifyChange = False;
             if (auto const buttonIndex = FindButtonIndex(sender))
             {
-                ChangeCurrentIndex(*buttonIndex);
+                if (_selectedIndex != *buttonIndex)
+                {
+                    _selectedIndex = *buttonIndex;
+                    UpdateButtonText();
+                    notifyChange = True;
+                }
+            }
+
+            // will send NotifyCurrentItemChanged with _selectedIndex
+            DestroyPopup();
+
+            if (notifyChange)
+            {
+                NotifySelectedIndexChanged(_selectedIndex);
             }
             return true;
         }
@@ -197,19 +216,20 @@ auto DropdownMenuButton::ReceiveEvent(Event<>& event) -> Bool
 
             if (auto const buttonIndex = FindButtonIndex(sender))
             {
-                if (_enteredIndex != *buttonIndex)
+                if (_currentIndex != *buttonIndex)
                 {
-                    if (auto const button = GetButton(_enteredIndex))
+                    if (auto const button = GetButton(_currentIndex))
                     {
                         button->SetEnter(false);
                     }
-                    _enteredIndex = *buttonIndex;
+                    _currentIndex = *buttonIndex;
+                    NotifyCurrentItemChanged(_currentIndex);
                 }
             }
         }
         else if (event.Is<MenuItemButtonEvent::Leave>())
         {
-            if (auto const button = GetButton(_enteredIndex))
+            if (auto const button = GetButton(_currentIndex))
             {
                 // Leave the button highlighted.
                 button->SetEnter(true);
@@ -217,13 +237,13 @@ auto DropdownMenuButton::ReceiveEvent(Event<>& event) -> Bool
         }
         else if (event.Is<MenuItemButtonEvent::Cancel>())
         {
-            if (_enteredIndex != -1)
+            if (_currentIndex != -1)
             {
-                if (auto const button = GetButton(_enteredIndex))
+                if (auto const button = GetButton(_currentIndex))
                 {
                     button->SetEnter(false);
                 }
-                _enteredIndex = -1;
+                _currentIndex = -1;
             }
         }
         return true;
@@ -235,7 +255,9 @@ auto DropdownMenuButton::ReceivePopupEvent(Event<>& event) -> Bool
 {
     if (event.Is<PopupEvent::Closed>())
     {
-        DestroyPopup();
+        _popup = nullptr;
+        _currentIndex = -1;
+        NotifyCurrentItemChanged(_selectedIndex);
         return true;
     }
     else if (event.Is<KeyEvent::Down>())
@@ -244,54 +266,72 @@ auto DropdownMenuButton::ReceivePopupEvent(Event<>& event) -> Bool
         auto const& key = parameter->GetKey();
         if (key == Key::ArrowDown)
         {
-            if (auto const button = GetButton(_enteredIndex))
+            auto const nextIndex = SInt64::Min(_currentIndex + 1, _itemColumn->GetAddedChildCount() - 1);
+            if (_currentIndex != nextIndex)
             {
-                button->SetEnter(false);
-            }
+                if (auto const button = GetButton(_currentIndex))
+                {
+                    button->SetEnter(false);
+                }
 
-            _enteredIndex = SInt64::Min(_enteredIndex + 1, _itemColumn->GetAddedChildCount() - 1);
+                _currentIndex = nextIndex;
 
-            if (auto const button = GetButton(_enteredIndex))
-            {
-                button->SetEnter(true);
+                if (auto const button = GetButton(_currentIndex))
+                {
+                    button->SetEnter(true);
+                }
+                NotifyCurrentItemChanged(_currentIndex);
             }
             return true;
         }
         else if (key == Key::ArrowUp)
         {
-            if (auto const button = GetButton(_enteredIndex))
+            auto nextIndex = _currentIndex - 1;
+            if (_currentIndex == -1)
             {
-                button->SetEnter(false);
+                nextIndex = _itemColumn->GetAddedChildCount() - 1;
+            }
+            else if (_currentIndex == 0)
+            {
+                nextIndex = 0;
             }
 
-            if (_enteredIndex == -1)
+            if (_currentIndex != nextIndex)
             {
-                _enteredIndex = _itemColumn->GetAddedChildCount() - 1;
-            }
-            else if (_enteredIndex == 0)
-            {
-                _enteredIndex = 0;
-            }
-            else
-            {
-                _enteredIndex = _enteredIndex - 1;
-            }
+                if (auto const button = GetButton(_currentIndex))
+                {
+                    button->SetEnter(false);
+                }
 
-            if (auto const button = GetButton(_enteredIndex))
-            {
-                button->SetEnter(true);
+                _currentIndex = nextIndex;
+
+                if (auto const button = GetButton(_currentIndex))
+                {
+                    button->SetEnter(true);
+                }
+                NotifyCurrentItemChanged(_currentIndex);
             }
             return true;
         }
         else if (key == Key::Enter || key == Key::Space)
         {
-            // Destroying popup will reset _enteredIndex.
-            auto const enteredIndex = _enteredIndex;
+            auto notifyChange = False;
+            if (_currentIndex != -1)
+            {
+                if (_selectedIndex != _currentIndex)
+                {
+                    _selectedIndex = _currentIndex;
+                    UpdateButtonText();
+                    notifyChange = True;
+                }
+            }
+
+            // will send NotifyCurrentItemChanged with _selectedIndex
             DestroyPopup();
 
-            if (enteredIndex != -1)
+            if (notifyChange)
             {
-                ChangeCurrentIndex(enteredIndex);
+                NotifySelectedIndexChanged(_selectedIndex);
             }
             return true;
         }
@@ -371,7 +411,6 @@ auto DropdownMenuButton::DestroyPopup() -> void
     if (_popup)
     {
         _popup->Close();
-        _popup = nullptr;
     }
 }
 
@@ -383,10 +422,10 @@ auto DropdownMenuButton::ShowPopup() -> void
         {
             if (auto const button = GetButton(i))
             {
-                button->SetEnter(i == _currentIndex);
+                button->SetEnter(i == _selectedIndex);
             }
         }
-        _enteredIndex = _currentIndex;
+        _currentIndex = _selectedIndex;
         _popup->SetVisible(true);
     }
 }
@@ -404,9 +443,9 @@ auto DropdownMenuButton::UpdateItems() -> void
         _itemColumn->AddChild(menuItemButton);
     }
 
-    if (_currentIndex < 0 || static_cast<SInt64>(_items.size()) <= _currentIndex)
+    if (_selectedIndex < 0 || static_cast<SInt64>(_items.size()) <= _selectedIndex)
     {
-        _currentIndex = -1;
+        _selectedIndex = -1;
     }
     UpdateButtonText();
     UpdatePopup();
@@ -414,9 +453,9 @@ auto DropdownMenuButton::UpdateItems() -> void
 
 auto DropdownMenuButton::UpdateButtonText() -> void
 {
-    if (0 <= _currentIndex && _currentIndex < static_cast<SInt64>(_items.size()))
+    if (0 <= _selectedIndex && _selectedIndex < static_cast<SInt64>(_items.size()))
     {
-        _buttonText->SetText(_items[static_cast<std::size_t>(_currentIndex)].name);
+        _buttonText->SetText(_items[static_cast<std::size_t>(_selectedIndex)].name);
     }
     else
     {
@@ -424,17 +463,20 @@ auto DropdownMenuButton::UpdateButtonText() -> void
     }
 }
 
-auto DropdownMenuButton::ChangeCurrentIndex(SInt64 const index) -> void
+auto DropdownMenuButton::NotifySelectedIndexChanged(SInt64 const index) -> void
 {
-    if (_currentIndex != index)
-    {
-        _currentIndex = index;
-        UpdateButtonText();
-        auto notifyEventParameter = Event<DropdownMenuButtonEvent::CurrentItemChanged>();
-        notifyEventParameter->SetCurrentIndex(_currentIndex);
-        auto notifyEvent = Event<>(std::move(notifyEventParameter));
-        SendEvent(notifyEvent);
-    }
+    auto notifyEventParameter = Event<DropdownMenuButtonEvent::SelectedItemChanged>();
+    notifyEventParameter->SetSelectedIndex(index);
+    auto notifyEvent = Event<>(std::move(notifyEventParameter));
+    SendEvent(notifyEvent);
+}
+
+auto DropdownMenuButton::NotifyCurrentItemChanged(SInt64 const index) -> void
+{
+    auto notifyEventParameter = Event<DropdownMenuButtonEvent::CurrentItemChanged>();
+    notifyEventParameter->SetCurrentIndex(index);
+    auto notifyEvent = Event<>(std::move(notifyEventParameter));
+    SendEvent(notifyEvent);
 }
 
 auto DropdownMenuButton::FindButtonIndex(Shared<View> const& button) const -> Optional<SInt64>

@@ -139,7 +139,7 @@ auto MakeLabeledDropdown(Shared<Resource> const& resource, UInt32 const labelId,
     {
         dropdown->AddItem({resource->LoadString(itemId)});
     }
-    dropdown->SetCurrentIndex(currentIndex);
+    dropdown->SetSelectedIndex(currentIndex);
     auto constrained = ConstrainedView::MakeWithContent(dropdown);
     constrained->SetWidthConstraints(AxisConstraints::MakeUnbounded(160));
     FlexLayout::SetChildMargin(constrained, EdgeInsets(0, 4, 0, 0));

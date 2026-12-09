@@ -59,7 +59,7 @@ auto MakeDropdown(Shared<Resource> const& resource, SInt64 const currentIndex) -
         dropdown->AddItem({resource->LoadString(itemId)});
     }
     dropdown->SetPlaceholderText(resource->LoadString(StringId::Placeholder));
-    dropdown->SetCurrentIndex(currentIndex);
+    dropdown->SetSelectedIndex(currentIndex);
     return dropdown;
 }
 
@@ -109,7 +109,7 @@ auto MakeLabeledDropdown(Shared<Resource> const& resource, UInt32 const labelId,
     {
         dropdown->AddItem({resource->LoadString(itemId)});
     }
-    dropdown->SetCurrentIndex(currentIndex);
+    dropdown->SetSelectedIndex(currentIndex);
     auto constrained = ConstrainedView::MakeWithContent(dropdown);
     constrained->SetWidthConstraints(AxisConstraints::MakeUnbounded(160));
     FlexLayout::SetChildMargin(constrained, EdgeInsets(0, 4, 0, 0));

@@ -21,7 +21,7 @@ namespace FW_LAMP_DETAIL_NS
 namespace FW_EXPORT
 {
 ///
-/// @brief Button that shows dropdown menu when activated.
+/// @brief Button that prompts a user to select an item upon activation.
 ///
 class DropdownMenuButton : public View
 {
@@ -46,8 +46,8 @@ public:
     auto GetItems() const -> std::vector<ItemInfo>;
     auto SetItems(std::span<const ItemInfo> items) -> void;
 
-    auto GetCurrentIndex() const -> SInt64;
-    auto SetCurrentIndex(SInt64 const index) -> void;
+    auto GetSelectedIndex() const -> SInt64;
+    auto SetSelectedIndex(SInt64 const index) -> void;
 
     auto SetPlaceholderText(AttributeArg<String> const& text) -> void;
 
@@ -64,13 +64,14 @@ protected:
     auto ShowPopup() -> void;
     auto UpdateItems() -> void;
     auto UpdateButtonText() -> void;
-    auto ChangeCurrentIndex(SInt64 const index) -> void;
+    auto NotifySelectedIndexChanged(SInt64 const index) -> void;
+    auto NotifyCurrentItemChanged(SInt64 const index) -> void;
     auto FindButtonIndex(Shared<View> const& button) const -> Optional<SInt64>;
     auto GetButton(SInt64 const index) -> Shared<MenuItemButton>;
 
 private:
+    SInt64 _selectedIndex = -1;
     SInt64 _currentIndex = -1;
-    SInt64 _enteredIndex = -1;
     std::vector<ItemInfo> _items;
     Shared<TextView> _buttonText;
     Shared<FlexLayout> _buttonRow;
