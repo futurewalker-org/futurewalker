@@ -6,6 +6,7 @@
 #include "Futurewalker.Component.Lamp.MenuButtonView.hpp"
 
 #include "Futurewalker.Application.PaddingView.hpp"
+#include "Futurewalker.Application.ConstrainedView.hpp"
 
 #include "Futurewalker.Base.Debug.hpp" 
 
@@ -81,7 +82,11 @@ auto PopupMenuButton::Initialize() -> void
     _paddingView = PaddingView::Make();
     _paddingView->SetPadding(PopupMenuButtonStyle::Padding);
 
-    _buttonView = MenuButtonView::MakeWithContent(_paddingView);
+    auto constrainedView = ConstrainedView::MakeWithContent(_paddingView);
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_FUNCTION(AxisConstraints, AttributeHeightConstraints, [](Dp const& s) { return AxisConstraints::MakeUnbounded(s); }, PopupMenuButtonStyle::MinimumHeight);
+    constrainedView->SetHeightConstraints(AttributeHeightConstraints);
+
+    _buttonView = MenuButtonView::MakeWithContent(constrainedView);
     _buttonView->SetBackgroundColor(PopupMenuButtonStyle::BackgroundColor);
     _buttonView->SetBackgroundAlpha(PopupMenuButtonStyle::BackgroundAlpha);
     _buttonView->SetDisabledBackgroundColor(PopupMenuButtonStyle::DisabledBackgroundColor);

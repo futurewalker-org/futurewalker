@@ -36,6 +36,7 @@ struct PopupMenuButtonStyle : NonConstructible
     FW_STATIC_ATTRIBUTE(EdgeInsets, Padding);
     FW_STATIC_ATTRIBUTE(Channel, HoverHighlightAlpha);
     FW_STATIC_ATTRIBUTE(Channel, PressHighlightAlpha);
+    FW_STATIC_ATTRIBUTE(Dp, MinimumHeight);
 };
 }
 }
