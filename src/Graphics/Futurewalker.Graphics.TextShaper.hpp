@@ -3,7 +3,6 @@
 
 #include "Futurewalker.Graphics.Prelude.hpp"
 #include "Futurewalker.Graphics.ShapedTextType.hpp"
-#include "Futurewalker.Graphics.FontSize.hpp"
 #include "Futurewalker.Graphics.FontSmoothing.hpp"
 #include "Futurewalker.Graphics.Typeface.hpp"
 #include "Futurewalker.Graphics.ShapedText.hpp"
@@ -54,7 +53,7 @@ public:
     /// @param bcp47ScriptTag BCP47 script tag of the text.
     /// @param direction Direction of the text.
     ///
-    virtual auto ShapeText(Text const& text, Shared<Typeface> const& typeface, FontSize const size, FontSmoothing const smoothing, Dp const maxWidth, FourByteTag const& bcp47ScriptTag, Direction const& direction) -> ShapedText = 0;
+    virtual auto ShapeText(Text const& text, Shared<Typeface> const& typeface, Dp const size, FontSmoothing const smoothing, Dp const maxWidth, FourByteTag const& bcp47ScriptTag, Direction const& direction) -> ShapedText = 0;
 
     ///
     /// @brief Shape a glyph.
@@ -66,7 +65,7 @@ public:
     /// @param bcp47ScriptTag BCP47 script tag of the text.
     /// @param direction Direction of the text.
     ///
-    virtual auto ShapeGlyph(char32_t const codePoint, Shared<Typeface> const& typeface, FontSize const size, FontSmoothing const smoothing, FourByteTag const& bcp47ScriptTag, Direction const& direction) -> ShapedText = 0;
+    virtual auto ShapeGlyph(char32_t const codePoint, Shared<Typeface> const& typeface, Dp const size, FontSmoothing const smoothing, FourByteTag const& bcp47ScriptTag, Direction const& direction) -> ShapedText = 0;
 };
 }
 }

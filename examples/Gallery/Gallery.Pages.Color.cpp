@@ -42,11 +42,11 @@ auto MakeColorPaletteContainer()
     auto paletteView = ColorPaletteView::Make();
     innerColumn->AddChild(paletteView);
 
-    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingMedium, innerColumn);
+    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, innerColumn);
     auto container = BoxView::MakeWithContent(padding);
     container->SetBackgroundColor(Lamp::Style::ColorSurfaceContainerLow);
     container->SetBorderColor(Lamp::Style::ColorSurfaceContainer);
-    container->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    container->SetCornerRadius(Lamp::Style::CornerRadius80);
     container->SetBorderWidth(1);
     return container;
 }
@@ -66,13 +66,13 @@ auto MakeColorSchemeViewContainer() -> Shared<View>
     colorViewAlign->SetAlignment(Alignment::MiddleLeading());
     innerColumn->AddChild(colorViewAlign);
 
-    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingMedium, innerColumn);
+    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding160, innerColumn);
     auto clip = ClipView::MakeWithContent(padding);
-    clip->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    clip->SetCornerRadius(Lamp::Style::CornerRadius80);
     auto container = BoxView::MakeWithContent(clip);
     container->SetBackgroundColor(Lamp::Style::ColorSurfaceContainerLow);
     container->SetBorderColor(Lamp::Style::ColorSurfaceContainer);
-    container->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    container->SetCornerRadius(Lamp::Style::CornerRadius80);
     container->SetBorderWidth(1);
     return container;
 }
@@ -112,7 +112,7 @@ auto ColorPage::Initialize() -> void
         row->SetCrossAxisSize(FlexLayoutCrossAxisSize::Min);
         row->SetCrossAxisAlignment(FlexLayoutCrossAxisAlignment::Start);
         auto text = Lamp::TextView::MakeWithText(resource->LoadString(R::Gallery::String::ColorPage::Title));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeHeadlineMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize700);
         row->AddChild(text);
         FlexLayout::SetChildGrowFactor(text, 1);
         FlexLayout::SetChildShrinkFactor(text, 1);
@@ -123,7 +123,7 @@ auto ColorPage::Initialize() -> void
     }
     {
         auto text = Lamp::TextView::MakeWithText(resource->LoadString(R::Gallery::String::ColorPage::ColorPaletteDescription));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize100);
         AttributeNode::SetReference<Lamp::TextViewStyle::Color>(*text, Lamp::Style::ColorOnSurfaceVariant);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 10, 0, 0));
         column->AddChild(text);
@@ -141,7 +141,7 @@ auto ColorPage::Initialize() -> void
     }
     {
         auto text = Lamp::TextView::MakeWithText(resource->LoadString(R::Gallery::String::ColorPage::ColorSchemeDescription));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize100);
         AttributeNode::SetReference<Lamp::TextViewStyle::Color>(*text, Lamp::Style::ColorOnSurfaceVariant);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 10, 0, 0));
         column->AddChild(text);
@@ -152,7 +152,7 @@ auto ColorPage::Initialize() -> void
         FlexLayout::SetChildMargin(_colorSchemeThemeView, EdgeInsets(0, 10, 0, 0));
         column->AddChild(_colorSchemeThemeView);
     }
-    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingLarge, column);
+    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, column);
     auto scroll = ScrollView::MakeWithContent(columnPadding);
     scroll->SetDirection(ScrollViewDirection::Vertical);
     AddChildFront(scroll);

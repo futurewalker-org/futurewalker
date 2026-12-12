@@ -47,7 +47,7 @@ auto MenuItemViewBuilder::MakeForMenuView() -> MenuItemViewBuilder
             if (!item.GetLeadingIcon().IsEmpty())
             {
                 auto leadingIcon = IconView::MakeWithIcon(item.GetLeadingIcon());
-                AttributeNode::SetReference<IconViewStyle::Size>(*leadingIcon, Style::IconSizeSmall);
+                AttributeNode::SetReference<IconViewStyle::Size>(*leadingIcon, Style::Size200);
                 itemView->SetLeadingView(leadingIcon);
             }
             {
@@ -57,14 +57,14 @@ auto MenuItemViewBuilder::MakeForMenuView() -> MenuItemViewBuilder
             if (!item.GetTrailingIcon().IsEmpty())
             {
                 auto trailingIcon = IconView::MakeWithIcon(item.GetTrailingIcon());
-                AttributeNode::SetReference<IconViewStyle::Size>(*trailingIcon, Style::IconSizeSmall);
+                AttributeNode::SetReference<IconViewStyle::Size>(*trailingIcon, Style::Size200);
                 itemView->SetTrailingView(trailingIcon);
             }
             if (!item.GetAccessKey().IsEmpty())
             {
                 auto accessKeyString = GetAccessKeyString(item.GetAccessKey(), item.GetAccessKeyModifiers());
                 auto accessKeyText = TextView::MakeWithText(accessKeyString);
-                AttributeNode::SetReference<TextViewStyle::FontSize>(*accessKeyText, Style::FontSizeLabelSmall);
+                AttributeNode::SetReference<TextViewStyle::FontSize>(*accessKeyText, Style::FontSize80);
                 accessKeyText->SetEnabled(false);
                 itemView->SetTrailingView(accessKeyText);
             }
@@ -76,7 +76,7 @@ auto MenuItemViewBuilder::MakeForMenuView() -> MenuItemViewBuilder
             if (!item.GetLeadingIcon().IsEmpty())
             {
                 auto leadingIcon = IconView::MakeWithIcon(item.GetLeadingIcon());
-                AttributeNode::SetReference<IconViewStyle::Size>(*leadingIcon, Style::IconSizeSmall);
+                AttributeNode::SetReference<IconViewStyle::Size>(*leadingIcon, Style::Size200);
                 itemView->SetLeadingView(leadingIcon);
             }
             {
@@ -89,7 +89,7 @@ auto MenuItemViewBuilder::MakeForMenuView() -> MenuItemViewBuilder
                 auto svg = Graphics::SvgDocument::LoadFromStream(file);
                 auto icon = Icon::MakeFromSvgDocument(std::move(svg));
                 auto trailingIcon = IconView::MakeWithIcon(icon);
-                AttributeNode::SetReference<IconViewStyle::Size>(*trailingIcon, Style::IconSizeSmall);
+                AttributeNode::SetReference<IconViewStyle::Size>(*trailingIcon, Style::Size200);
                 itemView->SetTrailingView(trailingIcon);
             }
             return itemView;

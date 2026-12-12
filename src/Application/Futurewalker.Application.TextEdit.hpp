@@ -10,7 +10,6 @@
 
 #include "Futurewalker.Graphics.TextShaperType.hpp"
 #include "Futurewalker.Graphics.GlyphRunType.hpp"
-#include "Futurewalker.Graphics.FontSize.hpp"
 #include "Futurewalker.Graphics.FontFamily.hpp"
 #include "Futurewalker.Graphics.FontWidth.hpp"
 #include "Futurewalker.Graphics.FontWeight.hpp"
@@ -56,7 +55,7 @@ public:
     auto SetBorderWidth(AttributeArg<Dp> const& width) -> void;
     auto SetCornerRadius(AttributeArg<CornerRadius> const& radius) -> void;
     auto SetPadding(AttributeArg<EdgeInsets> const& padding) -> void;
-    auto SetFontSize(AttributeArg<Graphics::FontSize> const& size) -> void;
+    auto SetFontSize(AttributeArg<Dp> const& size) -> void;
     auto SetFontWeight(AttributeArg<Graphics::FontWeight> const& weight) -> void;
     auto SetFontWidth(AttributeArg<Graphics::FontWidth> const& width) -> void;
     auto SetFontSlant(AttributeArg<Graphics::FontSlant> const& slant) -> void;
@@ -98,7 +97,7 @@ private:
     auto InternalGetTextColor() const -> RGBAColor;
     auto InternalGetBorderColor() const -> RGBAColor;
     auto InternalGetTypeface() const -> Shared<Graphics::Typeface>;
-    auto InternalGetFontSize() const -> Graphics::FontSize;
+    auto InternalGetFontSize() const -> Dp;
     auto InternalGetFontSmoothing() const -> Graphics::FontSmoothing;
 
     struct ShapedLine
@@ -164,7 +163,7 @@ private:
     AttributeAccessor<Dp> _borderWidth;
     AttributeAccessor<CornerRadius> _cornerRadius;
     AttributeAccessor<EdgeInsets> _padding;
-    AttributeAccessor<Graphics::FontSize> _fontSize;
+    AttributeAccessor<Dp> _fontSize;
     AttributeAccessor<Graphics::FontWeight> _fontWeight;
     AttributeAccessor<Graphics::FontWidth> _fontWidth;
     AttributeAccessor<Graphics::FontSlant> _fontSlant;

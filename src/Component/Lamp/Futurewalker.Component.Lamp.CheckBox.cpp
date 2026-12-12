@@ -42,10 +42,9 @@ auto CheckBox::MakeWithState(CheckBoxState const state) -> Shared<CheckBox>
 auto CheckBox::MakeWithStateAndLabel(CheckBoxState const state, String const& text) -> Shared<CheckBox>
 {
     // TOOD: Apply font size at container level.
-    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_FUNCTION(Graphics::FontSize, AttributeFontSize, [](Dp const& s) { return Graphics::FontSize(static_cast<float64_t>(s)); }, CheckBoxStyle::Size);
     auto textView = TextView::MakeWithText(text);
     AttributeNode::SetValue<TextViewStyle::VerticalTrim>(*textView, TextViewVerticalTrim::CapHeight);
-    AttributeNode::SetReference<TextViewStyle::FontSize>(*textView, AttributeFontSize);
+    AttributeNode::SetReference<TextViewStyle::FontSize>(*textView, CheckBoxStyle::Size);
     auto checkbox = Make();
     checkbox->SetState(state);
     checkbox->SetLabelView(textView);

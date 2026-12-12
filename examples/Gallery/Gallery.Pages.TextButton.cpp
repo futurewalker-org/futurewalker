@@ -38,13 +38,13 @@ namespace StringId = R::Gallery::String::TextButtonPage;
 
 auto MakeSectionContainer(Shared<View> const& content) -> Shared<BoxView>
 {
-    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingMedium, content);
+    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, content);
     auto clip = ClipView::MakeWithContent(padding);
-    clip->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    clip->SetCornerRadius(Lamp::Style::CornerRadius80);
     auto container = BoxView::MakeWithContent(clip);
     container->SetBackgroundColor(Lamp::Style::ColorSurfaceContainer);
     container->SetBorderColor(Lamp::Style::ColorOutlineVariant);
-    container->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    container->SetCornerRadius(Lamp::Style::CornerRadius80);
     container->SetBorderWidth(1);
     return container;
 }
@@ -63,7 +63,7 @@ auto MakeVariants(Shared<Resource> const& resource) -> Shared<View>
 
     auto makeRow = [&](UInt32 const labelId, Bool const enabled) {
         auto label = Lamp::TextView::MakeWithText(resource->LoadString(labelId));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSizeLabelMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSize80);
         innerColumn->AddChild(label);
 
         auto row = FlexLayout::Make();
@@ -95,7 +95,7 @@ auto MakeLabeledDropdown(Shared<Resource> const& resource, UInt32 const labelId,
     column->SetCrossAxisAlignment(FlexLayoutCrossAxisAlignment::Start);
     {
         auto label = Lamp::TextView::MakeWithText(resource->LoadString(labelId));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSizeLabelMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSize80);
         column->AddChild(label);
     }
     auto dropdown = Lamp::DropdownMenuButton::Make();
@@ -139,19 +139,19 @@ auto TextButtonPage::Initialize() -> void
     column->SetCrossAxisSize(FlexLayoutCrossAxisSize::Max);
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::Title));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeHeadlineMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize700);
         column->AddChild(text);
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::Description));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize100);
         AttributeNode::SetReference<Lamp::TextViewStyle::Color>(*text, Lamp::Style::ColorOnSurfaceVariant);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 10, 0, 0));
         column->AddChild(text);
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::VariantsTitle));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeTitleLarge);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize500);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 20, 0, 0));
         column->AddChild(text);
     }
@@ -162,7 +162,7 @@ auto TextButtonPage::Initialize() -> void
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::PreviewTitle));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeTitleLarge);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize500);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 20, 0, 0));
         column->AddChild(text);
     }
@@ -203,7 +203,7 @@ auto TextButtonPage::Initialize() -> void
         }
         {
             _pressCountText = Lamp::TextView::MakeWithText(StringFunction::Format(_resource->LoadString(StringId::PressCount), _pressCount));
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*_pressCountText, Lamp::Style::FontSizeBodyMedium);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*_pressCountText, Lamp::Style::FontSize100);
             AttributeNode::SetReference<Lamp::TextViewStyle::Color>(*_pressCountText, Lamp::Style::ColorOnSurfaceVariant);
             FlexLayout::SetChildMargin(_pressCountText, EdgeInsets(0, 10, 0, 0));
             innerColumn->AddChild(_pressCountText);
@@ -212,7 +212,7 @@ auto TextButtonPage::Initialize() -> void
         FlexLayout::SetChildMargin(previewContainer, EdgeInsets(0, 10, 0, 0));
         column->AddChild(previewContainer);
     }
-    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingLarge, column);
+    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, column);
     auto scroll = ScrollView::MakeWithContent(columnPadding);
     scroll->SetDirection(ScrollViewDirection::Vertical);
     AddChildFront(scroll);

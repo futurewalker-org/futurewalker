@@ -366,12 +366,12 @@ auto DropdownMenuButton::CreatePopup() -> void
     {
         _popup = Popup::Make({}, GetSelf());
         auto padding = PaddingView::MakeWithContent(_itemColumn);
-        padding->SetPadding(Style::PaddingExtraSmall);
+        padding->SetPadding(Style::Padding40);
         auto box = BoxView::MakeWithContent(padding);
         box->SetBackgroundColor(Style::ColorSurfaceContainerLow);
         auto frame = PopupFrameView::MakeWithContent(box);
         frame->SetBlurRadius(Style::Size60);
-        frame->SetCornerRadius(Style::CornerRadiusSmall);
+        frame->SetCornerRadius(Style::CornerRadius80);
         frame->SetShadowColor(Color::Neutral0);
         frame->SetShadowAlpha(0.5);
         _popup->SetContent(frame);

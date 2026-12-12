@@ -23,8 +23,8 @@ FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::DisabledBorderWidth, Style:
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::FocusedBorderColor, Style::ColorPrimary);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::FocusedBorderAlpha, Style::AlphaEnabled);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::FocusedBorderWidth, Style::Size10);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::BorderRadius, Style::CornerRadiusSmall);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::Padding, Style::PaddingExtraSmall);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::BorderRadius, Style::CornerRadius80);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::Padding, Style::Padding40);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::FontSize, TextViewStyle::FontSize);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::FontWeight, TextViewStyle::FontWeight);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextEditStyle::FontSmoothing, TextViewStyle::FontSmoothing);

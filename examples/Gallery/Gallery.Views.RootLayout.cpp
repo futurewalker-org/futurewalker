@@ -93,7 +93,7 @@ auto RootLayout::Initialize() -> void
     buttonColumn->SetCrossAxisAlignment(FlexLayoutCrossAxisAlignment::Stretch);
     buttonColumn->SetCrossAxisSize(FlexLayoutCrossAxisSize::Min);
 
-    AttributeNode::SetReference<Lamp::TextButtonStyle::TextFontSize>(*buttonColumn, Lamp::Style::FontSizeLabelLarge);
+    AttributeNode::SetReference<Lamp::TextButtonStyle::TextFontSize>(*buttonColumn, Lamp::Style::FontSize100);
 
     // Home
     auto homeView = HomePage::Make();
@@ -194,15 +194,15 @@ auto RootLayout::Initialize() -> void
     }
     auto buttonColumnSize = SizedView::MakeWithContent(250, Dp::Infinity(), buttonColumn);
     auto buttonColumnTheme = ThemeView::MakeWithContent(Lamp::TextButtonTheme::Make(Lamp::TextButtonTheme::Type::Text), buttonColumnSize);
-    AttributeNode::SetReference<Lamp::TextButtonStyle::CornerRadius>(*buttonColumnTheme, Lamp::Style::CornerRadiusMedium);
+    AttributeNode::SetReference<Lamp::TextButtonStyle::CornerRadius>(*buttonColumnTheme, Lamp::Style::CornerRadius120);
     auto buttonColumnBox = BoxView::MakeWithContent(buttonColumnTheme);
-    buttonColumnBox->SetCornerRadius(Lamp::Style::CornerRadiusMedium);
+    buttonColumnBox->SetCornerRadius(Lamp::Style::CornerRadius120);
     auto buttonColumnPadding = PaddingView::MakeWithPaddingAndContent(EdgeInsets(8, 8, 0, 8), buttonColumnBox);
 
     auto contentArea = BoxView::MakeWithContent(homeView);
     contentArea->SetBackgroundColor(Lamp::Style::ColorSurface);
     auto contentAreaClip = ClipView::MakeWithContent(contentArea);
-    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_FUNCTION(CornerRadius, AttributeCornerRadius, [](CornerRadius const& radius) { return CornerRadius(radius.topLeading, 0, radius.bottomLeading, 0); }, Lamp::Style::CornerRadiusMedium);
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_FUNCTION(CornerRadius, AttributeCornerRadius, [](CornerRadius const& radius) { return CornerRadius(radius.topLeading, 0, radius.bottomLeading, 0); }, Lamp::Style::CornerRadius120);
     contentAreaClip->SetCornerRadius(AttributeCornerRadius);
     auto contentAreaPadding = PaddingView::MakeWithPaddingAndContent(EdgeInsets(8, 8, 0, 0), contentAreaClip);
 

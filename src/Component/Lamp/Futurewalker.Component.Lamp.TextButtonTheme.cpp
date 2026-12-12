@@ -28,7 +28,7 @@ auto TextButtonTheme::Apply(AttributeNode& target) -> void
         AttributeNode::SetReference<TextButtonStyle::IconColor>(target, Style::ColorOnPrimary);
         AttributeNode::SetReference<TextButtonStyle::HighlightColor>(target, Style::ColorOnPrimary);
         AttributeNode::SetReference<TextButtonStyle::BorderColor>(target, Style::ColorOutline);
-        AttributeNode::SetReference<TextButtonStyle::BorderWidth>(target, Style::SizeNone);
+        AttributeNode::SetReference<TextButtonStyle::BorderWidth>(target, Style::Space0);
     }
     else if (_type == Type::Tonal)
     {
@@ -38,7 +38,7 @@ auto TextButtonTheme::Apply(AttributeNode& target) -> void
         AttributeNode::SetReference<TextButtonStyle::IconColor>(target, Style::ColorOnSecondaryContainer);
         AttributeNode::SetReference<TextButtonStyle::HighlightColor>(target, Style::ColorOnSecondaryContainer);
         AttributeNode::SetReference<TextButtonStyle::BorderColor>(target, Style::ColorOutlineVariant);
-        AttributeNode::SetReference<TextButtonStyle::BorderWidth>(target, Style::SizeNone);
+        AttributeNode::SetReference<TextButtonStyle::BorderWidth>(target, Style::Space0);
     }
     else if (_type == Type::Outlined)
     {
@@ -49,7 +49,7 @@ auto TextButtonTheme::Apply(AttributeNode& target) -> void
         AttributeNode::SetReference<TextButtonStyle::IconColor>(target, Style::ColorOnSecondaryContainer);
         AttributeNode::SetReference<TextButtonStyle::HighlightColor>(target, Style::ColorOnSecondaryContainer);
         AttributeNode::SetReference<TextButtonStyle::BorderColor>(target, Style::ColorOutlineVariant);
-        AttributeNode::SetReference<TextButtonStyle::BorderWidth>(target, Style::Size10);
+        AttributeNode::SetReference<TextButtonStyle::BorderWidth>(target, Style::Space10);
     }
     else if (_type == Type::Text)
     {
@@ -60,7 +60,7 @@ auto TextButtonTheme::Apply(AttributeNode& target) -> void
         AttributeNode::SetReference<TextButtonStyle::IconColor>(target, Style::ColorOnSecondaryContainer);
         AttributeNode::SetReference<TextButtonStyle::HighlightColor>(target, Style::ColorOnSecondaryContainer);
         AttributeNode::SetReference<TextButtonStyle::BorderColor>(target, Style::ColorOutlineVariant);
-        AttributeNode::SetReference<TextButtonStyle::BorderWidth>(target, Style::SizeNone);
+        AttributeNode::SetReference<TextButtonStyle::BorderWidth>(target, Style::Space0);
     }
 }
 

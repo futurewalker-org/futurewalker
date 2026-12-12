@@ -15,7 +15,7 @@ class SkiaTypeface final : public Typeface
 public:
     explicit SkiaTypeface(sk_sp<SkTypeface> const& typeface);
 
-    auto GetMetrics(FontSize const size) const -> FontMetrics override;
+    auto GetMetrics(Dp const size) const -> FontMetrics override;
 
     auto GetSkTypeface() const -> sk_sp<SkTypeface>;
 

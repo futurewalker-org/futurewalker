@@ -118,7 +118,7 @@ auto Application::ReceiveCommandEvent(Event<>& event) -> Bool
                         });
 
                         auto text = Lamp::TextView::MakeWithText(u8"Futurewalker version 0.0.0");
-                        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeTitleMedium);
+                        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize200);
                         auto align = AlignView::MakeWithContent(text);
                         dialogWindow->SetContent(align);
 

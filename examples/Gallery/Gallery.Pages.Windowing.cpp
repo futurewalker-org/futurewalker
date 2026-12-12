@@ -31,10 +31,10 @@ auto WindowingPage::Initialize() -> void
     {
         auto text = Lamp::TextView::MakeWithText(u8"TODO");
         text->SetEnabled(false);
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeHeadlineMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize70);
         column->AddChild(text);
     }
-    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingLarge, column);
+    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, column);
     auto scroll = ScrollView::MakeWithContent(columnPadding);
     scroll->SetDirection(ScrollViewDirection::Vertical);
     AddChildFront(scroll);

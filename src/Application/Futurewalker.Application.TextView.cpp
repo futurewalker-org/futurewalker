@@ -84,7 +84,7 @@ auto TextView::SetAlpha(AttributeArg<Channel> const& alpha) -> void
 ///
 /// @param size
 ///
-auto TextView::SetFontSize(AttributeArg<Graphics::FontSize> const& size) -> void
+auto TextView::SetFontSize(AttributeArg<Dp> const& size) -> void
 {
     _fontSize.SetAttributeArg(size);
 }
@@ -185,7 +185,7 @@ auto TextView::Initialize() -> void
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(String, AttributeText, {});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(RGBAColor, AttributeColor, {});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Channel, AttributeAlpha, {});
-    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontSize, AttributeFontSize, {0});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Dp, AttributeFontSize, {0});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontWeight, AttributeFontWeight, {0});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontWidth, AttributeFontWidth, {0});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontSlant, AttributeFontSlant, {});
@@ -481,7 +481,7 @@ auto TextView::GetTypeface() const -> Shared<Graphics::Typeface>
 ///
 /// @brief Get font size.
 ///
-auto TextView::GetFontSize() const -> Graphics::FontSize
+auto TextView::GetFontSize() const -> Dp
 {
     return _fontSize.GetValueOr(16);
 }

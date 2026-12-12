@@ -4,7 +4,6 @@
 #include "Futurewalker.Application.IconType.hpp"
 
 #include "Futurewalker.Graphics.FontFamily.hpp"
-#include "Futurewalker.Graphics.FontSize.hpp"
 #include "Futurewalker.Graphics.SceneType.hpp"
 #include "Futurewalker.Graphics.SvgDocumentType.hpp"
 
@@ -23,7 +22,7 @@ class Icon
 {
 public:
     static auto MakeBlank(Size<Dp> const& intrinsicSize = {}) -> Icon;
-    static auto MakeFromFont(Graphics::FontFamily const& family, char32_t const& codePoint, Graphics::FontSize const& size) -> Icon;
+    static auto MakeFromFont(Graphics::FontFamily const& family, char32_t const& codePoint, Dp const& size) -> Icon;
     static auto MakeFromSvgDocument(Unique<Graphics::SvgDocument> svgDocument) -> Icon;
 
     Icon() = default;

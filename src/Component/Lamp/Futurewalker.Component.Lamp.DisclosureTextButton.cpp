@@ -93,7 +93,7 @@ auto DisclosureTextButton::Initialize() -> void
     FlexLayout::SetChildMainAxisFlexibility(textView, FlexLayoutMainAxisFlexibility::Expand);
 
     auto trailingIconView = IconView::MakeWithIcon(loadIcon(R::Futurewalker::Component::Lamp::Icon::ChevronDown));
-    AttributeNode::SetReference<IconViewStyle::Size>(*trailingIconView, Style::IconSizeExtraSmall);
+    AttributeNode::SetReference<IconViewStyle::Size>(*trailingIconView, Style::Size120);
     auto trailingIconViewTransform = TransformView::MakeWithContent(trailingIconView);
     trailingIconViewTransform->SetTransform(IconTransformAttribute);
 

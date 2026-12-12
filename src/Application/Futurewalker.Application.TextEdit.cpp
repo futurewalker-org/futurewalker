@@ -89,7 +89,7 @@ auto TextEdit::SetPadding(AttributeArg<EdgeInsets> const& padding) -> void
     _padding.SetAttributeArg(padding);
 }
 
-auto TextEdit::SetFontSize(AttributeArg<Graphics::FontSize> const& size) -> void
+auto TextEdit::SetFontSize(AttributeArg<Dp> const& size) -> void
 {
     _fontSize.SetAttributeArg(size);
 }
@@ -137,7 +137,7 @@ auto TextEdit::Initialize() -> void
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Dp, AttributeBorderWidth, {0});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(CornerRadius, AttributeCornerRadius, {});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(EdgeInsets, AttributePadding, {});
-    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontSize, AttributeFontSize, {0});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Dp, AttributeFontSize, {0});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontWeight, AttributeFontWeight, {0});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontWidth, AttributeFontWidth, {0});
     FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(Graphics::FontSlant, AttributeFontSlant, {});
@@ -743,7 +743,7 @@ auto TextEdit::InternalGetTypeface() const -> Shared<Graphics::Typeface>
     return _typeface;
 }
 
-auto TextEdit::InternalGetFontSize() const -> Graphics::FontSize
+auto TextEdit::InternalGetFontSize() const -> Dp
 {
     return _fontSize.GetValueOr(16);
 }

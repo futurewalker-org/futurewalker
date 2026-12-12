@@ -13,7 +13,7 @@ FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::DisabledBackgroundColor, 
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::DisabledBackgroundAlpha, IconButtonStyle::BackgroundAlpha);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::BorderColor, Style::ColorOutlineVariant);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::BorderAlpha, Style::AlphaNone);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::BorderWidth, Style::SizeNone);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::BorderWidth, Style::Space0);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::DisabledBorderColor, IconButtonStyle::BorderColor);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::DisabledBorderAlpha, IconButtonStyle::BorderAlpha);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::DisabledBorderWidth, IconButtonStyle::BorderWidth);
@@ -22,7 +22,7 @@ FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::FocusedBorderAlpha, Butto
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::FocusedBorderWidth, ButtonViewStyle::FocusedBorderWidth);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::HighlightColor, ButtonViewStyle::HighlightColor);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::CornerRadius, Style::CornerRadiusLargest);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::Padding, Style::PaddingExtraSmall);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::Padding, Style::Padding40);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::HoverHighlightAlpha, Style::AlphaHighlightHover);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::PressHighlightAlpha, Style::AlphaHighlightPress);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconButtonStyle::IconSize, IconViewStyle::Size);

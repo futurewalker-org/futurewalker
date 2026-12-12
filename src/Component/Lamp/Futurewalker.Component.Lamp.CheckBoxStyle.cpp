@@ -7,7 +7,7 @@
 namespace FW_LAMP_DETAIL_NS
 {
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::Size, Style::Size160);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::CornerRadius, Style::CornerRadiusExtraSmall);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::CornerRadius, Style::CornerRadius40);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::BackgroundColor, Style::ColorOnSurface);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::BackgroundAlpha, Style::AlphaEnabled);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::BackgroundColorDisabled, Style::ColorOnSurface);
@@ -22,6 +22,6 @@ FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::CheckMarkColor, Style::Colo
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::CheckMarkAlpha, Style::AlphaEnabled);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::CheckMarkColorDisabled, Style::ColorSurface);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::CheckMarkAlphaDisabled, Style::AlphaDisabled);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::Padding, Style::PaddingExtraSmall);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::LabelGap, Style::Size100);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::Padding, Style::Padding40);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(CheckBoxStyle::LabelGap, Style::Space100);
 }

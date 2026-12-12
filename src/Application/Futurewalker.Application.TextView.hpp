@@ -12,7 +12,6 @@
 #include "Futurewalker.Graphics.ShapedText.hpp"
 #include "Futurewalker.Graphics.TextShaperType.hpp"
 #include "Futurewalker.Graphics.TypefaceType.hpp"
-#include "Futurewalker.Graphics.FontSize.hpp"
 #include "Futurewalker.Graphics.FontWeight.hpp"
 #include "Futurewalker.Graphics.FontWidth.hpp"
 #include "Futurewalker.Graphics.FontStyleType.hpp"
@@ -40,7 +39,7 @@ public:
 
     auto SetColor(AttributeArg<RGBAColor> const& color) -> void;
     auto SetAlpha(AttributeArg<Channel> const& alpha) -> void;
-    auto SetFontSize(AttributeArg<Graphics::FontSize> const& size) -> void;
+    auto SetFontSize(AttributeArg<Dp> const& size) -> void;
     auto SetFontWeight(AttributeArg<Graphics::FontWeight> const& weight) -> void;
     auto SetFontWidth(AttributeArg<Graphics::FontWidth> const& width) -> void;
     auto SetFontSlant(AttributeArg<Graphics::FontSlant> const& slant) -> void;
@@ -60,7 +59,7 @@ protected:
 private:
     auto ReceiveAttributeEvent(Event<>& event) -> Bool;
     auto GetTypeface() const -> Shared<Graphics::Typeface>;
-    auto GetFontSize() const -> Graphics::FontSize;
+    auto GetFontSize() const -> Dp;
     auto GetFontSmoothing() const -> Graphics::FontSmoothing;
     auto GetFontMetrics() const -> Graphics::FontMetrics;
     auto GetTextColor() const -> RGBAColor;
@@ -77,7 +76,7 @@ private:
     AttributeAccessor<String> _text;
     AttributeAccessor<RGBAColor> _color;
     AttributeAccessor<Channel> _alpha;
-    AttributeAccessor<Graphics::FontSize> _fontSize;
+    AttributeAccessor<Dp> _fontSize;
     AttributeAccessor<Graphics::FontWeight> _fontWeight;
     AttributeAccessor<Graphics::FontWidth> _fontWidth;
     AttributeAccessor<Graphics::FontSlant> _fontSlant;

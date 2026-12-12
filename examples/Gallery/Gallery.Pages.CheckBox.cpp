@@ -34,13 +34,13 @@ namespace StringId = R::Gallery::String::CheckBoxPage;
 
 auto MakeSectionContainer(Shared<View> const& content) -> Shared<BoxView>
 {
-    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingMedium, content);
+    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding160, content);
     auto clip = ClipView::MakeWithContent(padding);
-    clip->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    clip->SetCornerRadius(Lamp::Style::CornerRadius80);
     auto container = BoxView::MakeWithContent(clip);
     container->SetBackgroundColor(Lamp::Style::ColorSurfaceContainer);
     container->SetBorderColor(Lamp::Style::ColorOutlineVariant);
-    container->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    container->SetCornerRadius(Lamp::Style::CornerRadius80);
     container->SetBorderWidth(1);
     return container;
 }
@@ -72,7 +72,7 @@ auto MakeVariants(Shared<Resource> const& resource) -> Shared<View>
 
     auto makeRow = [&](UInt32 const labelId, Bool const enabled) {
         auto label = Lamp::TextView::MakeWithText(resource->LoadString(labelId));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSizeLabelMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSize80);
         innerColumn->AddChild(label);
 
         auto row = FlexLayout::Make();
@@ -90,7 +90,7 @@ auto MakeVariants(Shared<Resource> const& resource) -> Shared<View>
             auto checkBox = Lamp::CheckBox::MakeWithState(state);
             item->AddChild(checkBox);
             auto name = Lamp::TextView::MakeWithText(resource->LoadString(nameId));
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*name, Lamp::Style::FontSizeBodyMedium);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*name, Lamp::Style::FontSize100);
             FlexLayout::SetChildMargin(name, EdgeInsets(8, 0, 0, 0));
             item->AddChild(name);
             auto itemPadding = PaddingView::MakeWithPaddingAndContent(EdgeInsets::MakeUniform(5), item);
@@ -112,7 +112,7 @@ auto MakeLabeledDropdown(Shared<Resource> const& resource, UInt32 const labelId,
     column->SetCrossAxisAlignment(FlexLayoutCrossAxisAlignment::Start);
     {
         auto label = Lamp::TextView::MakeWithText(resource->LoadString(labelId));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSizeLabelMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSize80);
         column->AddChild(label);
     }
     auto dropdown = Lamp::DropdownMenuButton::Make();
@@ -151,19 +151,19 @@ auto CheckBoxPage::Initialize() -> void
     column->SetCrossAxisSize(FlexLayoutCrossAxisSize::Max);
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::Title));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeHeadlineMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize700);
         column->AddChild(text);
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::Description));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize100);
         AttributeNode::SetReference<Lamp::TextViewStyle::Color>(*text, Lamp::Style::ColorOnSurfaceVariant);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 10, 0, 0));
         column->AddChild(text);
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::VariantsTitle));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeTitleLarge);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize500);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 20, 0, 0));
         column->AddChild(text);
     }
@@ -174,7 +174,7 @@ auto CheckBoxPage::Initialize() -> void
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::PreviewTitle));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeTitleLarge);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize500);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 20, 0, 0));
         column->AddChild(text);
     }
@@ -203,7 +203,7 @@ auto CheckBoxPage::Initialize() -> void
         }
         {
             _stateText = Lamp::TextView::MakeWithText(u8"");
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*_stateText, Lamp::Style::FontSizeBodyMedium);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*_stateText, Lamp::Style::FontSize100);
             AttributeNode::SetReference<Lamp::TextViewStyle::Color>(*_stateText, Lamp::Style::ColorOnSurfaceVariant);
             FlexLayout::SetChildMargin(_stateText, EdgeInsets(0, 10, 0, 0));
             innerColumn->AddChild(_stateText);
@@ -212,7 +212,7 @@ auto CheckBoxPage::Initialize() -> void
         FlexLayout::SetChildMargin(previewContainer, EdgeInsets(0, 10, 0, 0));
         column->AddChild(previewContainer);
     }
-    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingLarge, column);
+    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, column);
     auto scroll = ScrollView::MakeWithContent(columnPadding);
     scroll->SetDirection(ScrollViewDirection::Vertical);
     AddChildFront(scroll);

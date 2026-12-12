@@ -40,13 +40,13 @@ auto const ItemIds = std::array {
 
 auto MakeSectionContainer(Shared<View> const& content) -> Shared<BoxView>
 {
-    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingMedium, content);
+    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, content);
     auto clip = ClipView::MakeWithContent(padding);
-    clip->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    clip->SetCornerRadius(Lamp::Style::CornerRadius80);
     auto container = BoxView::MakeWithContent(clip);
     container->SetBackgroundColor(Lamp::Style::ColorSurfaceContainer);
     container->SetBorderColor(Lamp::Style::ColorOutlineVariant);
-    container->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    container->SetCornerRadius(Lamp::Style::CornerRadius80);
     container->SetBorderWidth(1);
     return container;
 }
@@ -70,7 +70,7 @@ auto MakeVariants(Shared<Resource> const& resource) -> Shared<View>
 
     auto makeRow = [&](UInt32 const labelId, Bool const enabled) {
         auto label = Lamp::TextView::MakeWithText(resource->LoadString(labelId));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSizeLabelMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSize80);
         innerColumn->AddChild(label);
 
         auto row = FlexLayout::Make();
@@ -101,7 +101,7 @@ auto MakeLabeledDropdown(Shared<Resource> const& resource, UInt32 const labelId,
     column->SetCrossAxisAlignment(FlexLayoutCrossAxisAlignment::Start);
     {
         auto label = Lamp::TextView::MakeWithText(resource->LoadString(labelId));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSizeLabelMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*label, Lamp::Style::FontSize80);
         column->AddChild(label);
     }
     auto dropdown = Lamp::DropdownMenuButton::Make();
@@ -140,19 +140,19 @@ auto DropdownMenuButtonPage::Initialize() -> void
     column->SetCrossAxisSize(FlexLayoutCrossAxisSize::Max);
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::Title));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeHeadlineMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize700);
         column->AddChild(text);
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::Description));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize100);
         AttributeNode::SetReference<Lamp::TextViewStyle::Color>(*text, Lamp::Style::ColorOnSurfaceVariant);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 10, 0, 0));
         column->AddChild(text);
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::VariantsTitle));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeTitleLarge);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize500);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 20, 0, 0));
         column->AddChild(text);
     }
@@ -163,7 +163,7 @@ auto DropdownMenuButtonPage::Initialize() -> void
     }
     {
         auto text = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::PreviewTitle));
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeTitleLarge);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize500);
         FlexLayout::SetChildMargin(text, EdgeInsets(0, 20, 0, 0));
         column->AddChild(text);
     }
@@ -198,7 +198,7 @@ auto DropdownMenuButtonPage::Initialize() -> void
         }
         {
             _selectionText = Lamp::TextView::MakeWithText(StringFunction::Format(_resource->LoadString(StringId::SelectedItem), _resource->LoadString(StringId::SelectedNone)));
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*_selectionText, Lamp::Style::FontSizeBodyMedium);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*_selectionText, Lamp::Style::FontSize100);
             AttributeNode::SetReference<Lamp::TextViewStyle::Color>(*_selectionText, Lamp::Style::ColorOnSurfaceVariant);
             FlexLayout::SetChildMargin(_selectionText, EdgeInsets(0, 10, 0, 0));
             innerColumn->AddChild(_selectionText);
@@ -207,7 +207,7 @@ auto DropdownMenuButtonPage::Initialize() -> void
         FlexLayout::SetChildMargin(previewContainer, EdgeInsets(0, 10, 0, 0));
         column->AddChild(previewContainer);
     }
-    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingLarge, column);
+    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, column);
     auto scroll = ScrollView::MakeWithContent(columnPadding);
     scroll->SetDirection(ScrollViewDirection::Vertical);
     AddChildFront(scroll);

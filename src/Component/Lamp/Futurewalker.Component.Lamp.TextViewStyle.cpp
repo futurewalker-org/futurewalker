@@ -11,8 +11,8 @@ FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextViewStyle::Color, Style::ColorOnSurfac
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextViewStyle::Alpha, Style::AlphaEnabled);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextViewStyle::DisabledColor, Style::ColorOnSurface);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextViewStyle::DisabledAlpha, Style::AlphaDisabled);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextViewStyle::FontSize, Style::FontSizeLabelMedium);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextViewStyle::FontWeight, Style::FontWeightLabelMedium);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(TextViewStyle::FontSize, Style::FontSize100);
+FW_STATIC_ATTRIBUTE_DEFAULT_VALUE(TextViewStyle::FontWeight, Graphics::FontWeight::Normal());
 FW_STATIC_ATTRIBUTE_DEFAULT_VALUE(TextViewStyle::FontWidth, Graphics::FontWidth::Normal());
 FW_STATIC_ATTRIBUTE_DEFAULT_VALUE(TextViewStyle::FontSlant, Graphics::FontSlant::Upright);
 FW_STATIC_ATTRIBUTE_DEFAULT_VALUE(TextViewStyle::FontFamily, Graphics::FontFamily());

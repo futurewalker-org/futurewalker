@@ -5,7 +5,7 @@
 
 namespace FW_LAMP_DETAIL_NS
 {
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconViewStyle::Size, Style::IconSizeSmall);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconViewStyle::Size, Style::Size200);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconViewStyle::Color, Style::ColorOnSurface);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconViewStyle::Alpha, Style::AlphaEnabled);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(IconViewStyle::DisabledColor, Style::ColorOnSurface);

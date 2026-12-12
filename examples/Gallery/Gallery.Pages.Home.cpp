@@ -40,14 +40,14 @@ auto HomePage::Initialize() -> void
             auto text = Lamp::TextView::Make();
             text->SetText(resource->LoadString(R::Gallery::String::HomePage::Version));
             text->SetEnabled(false);
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeTitleSmall);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize100);
             FlexLayout::SetChildMargin(text, EdgeInsets(0, 0, 0, 10));
             column->AddChild(text);
         }
         {
             auto text = Lamp::TextView::Make();
             text->SetText(resource->LoadString(R::Gallery::String::HomePage::Title));
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeDisplaySmall);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize900);
             FlexLayout::SetChildMargin(text, EdgeInsets(0, 0, 0, 10));
             column->AddChild(text);
         }
@@ -66,7 +66,7 @@ auto HomePage::Initialize() -> void
             }
             auto text = Lamp::TextView::Make();
             text->SetText(StringFunction::Format(u8"{}: {}", os, osName));
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyLarge);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize200);
             column->AddChild(text);
         }
         // Platform version
@@ -75,7 +75,7 @@ auto HomePage::Initialize() -> void
             auto systemVersion = SystemInfo::GetSystemVersion();
             auto text = Lamp::TextView::Make();
             text->SetText(StringFunction::Format(u8"{}: {}.{}.{}", version, systemVersion.major, systemVersion.minor, systemVersion.patch));
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyLarge);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize200);
             column->AddChild(text);
         }
         // Preferred locales
@@ -93,7 +93,7 @@ auto HomePage::Initialize() -> void
             }
             auto const preferredLocalesLabel = resource->LoadString(R::Gallery::String::HomePage::PreferredLocales);
             text->SetText(StringFunction::Format(u8"{}: {}", preferredLocalesLabel, locales));
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyLarge);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize200);
             column->AddChild(text);
         }
         // System locale
@@ -102,7 +102,7 @@ auto HomePage::Initialize() -> void
             auto const text = Lamp::TextView::Make();
             auto const systemLocaleLabel = resource->LoadString(R::Gallery::String::HomePage::SystemLocale);
             text->SetText(StringFunction::Format(u8"{}: {}", systemLocaleLabel, systemLocale.GetLanguageTag()));
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyLarge);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize200);
             column->AddChild(text);
         }
         // Representative locale
@@ -118,11 +118,11 @@ auto HomePage::Initialize() -> void
             {
                 text->SetText(StringFunction::Format(u8"{}: {}", representativeLocaleLabel, resource->LoadString(R::Gallery::String::HomePage::None)));
             }
-            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSizeBodyLarge);
+            AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*text, Lamp::Style::FontSize200);
             column->AddChild(text);
         }
     }
-    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingLarge, column);
+    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, column);
     AddChildBack(padding);
 }
 }

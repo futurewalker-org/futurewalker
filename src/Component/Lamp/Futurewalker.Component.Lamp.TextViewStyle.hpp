@@ -5,7 +5,6 @@
 
 #include "Futurewalker.Application.TextViewType.hpp"
 
-#include "Futurewalker.Graphics.FontSize.hpp"
 #include "Futurewalker.Graphics.FontWeight.hpp"
 #include "Futurewalker.Graphics.FontWidth.hpp"
 #include "Futurewalker.Graphics.FontFamily.hpp"
@@ -30,7 +29,7 @@ struct TextViewStyle : NonConstructible
     FW_STATIC_ATTRIBUTE(Channel, Alpha);
     FW_STATIC_ATTRIBUTE(RGBAColor, DisabledColor);
     FW_STATIC_ATTRIBUTE(Channel, DisabledAlpha);
-    FW_STATIC_ATTRIBUTE(Graphics::FontSize, FontSize);
+    FW_STATIC_ATTRIBUTE(Dp, FontSize);
     FW_STATIC_ATTRIBUTE(Graphics::FontWeight, FontWeight);
     FW_STATIC_ATTRIBUTE(Graphics::FontWidth, FontWidth);
     FW_STATIC_ATTRIBUTE(Graphics::FontSlant, FontSlant);

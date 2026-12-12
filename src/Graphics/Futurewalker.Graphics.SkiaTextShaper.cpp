@@ -151,7 +151,7 @@ public:
 ///
 /// @brief Shape text.
 ///
-auto SkiaTextShaper::ShapeText(Text const& text, Shared<Typeface> const& typeface, FontSize const size, FontSmoothing const smoothing, Dp const maxWidth, FourByteTag const& bcp47ScriptTag, Direction const& direction) -> ShapedText
+auto SkiaTextShaper::ShapeText(Text const& text, Shared<Typeface> const& typeface, Dp const size, FontSmoothing const smoothing, Dp const maxWidth, FourByteTag const& bcp47ScriptTag, Direction const& direction) -> ShapedText
 {
     auto const width = static_cast<SkScalar>(maxWidth);
     auto font = SkFont(GetSkTypeface(typeface), static_cast<SkScalar>(size));
@@ -199,7 +199,7 @@ auto SkiaTextShaper::ShapeText(Text const& text, Shared<Typeface> const& typefac
     return std::move(runHandler).Finalize();
 }
 
-auto SkiaTextShaper::ShapeGlyph(char32_t const codePoint, Shared<Typeface> const& typeface, FontSize const size, FontSmoothing const smoothing, FourByteTag const& bcp47ScriptTag, Direction const& direction) -> ShapedText
+auto SkiaTextShaper::ShapeGlyph(char32_t const codePoint, Shared<Typeface> const& typeface, Dp const size, FontSmoothing const smoothing, FourByteTag const& bcp47ScriptTag, Direction const& direction) -> ShapedText
 {
     auto buffer = std::array<char8_t, U8_MAX_LENGTH>();
     auto offset = 0;

@@ -72,7 +72,7 @@ auto ColorSchemeView::Initialize() -> void
 
     auto title = Lamp::TextView::MakeWithText(GetThemeName(_brightness));
 
-    AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*title, Lamp::Style::FontSizeTitleMedium);
+    AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*title, Lamp::Style::FontSize200);
     AttributeNode::SetValue<Lamp::TextViewStyle::FontWeight>(*title, Graphics::FontWeight::Bold());
     AttributeNode::SetValue<Lamp::TextViewStyle::HorizontalAlignment>(*title, TextViewHorizontalAlignment::Leading);
     column->AddChild(title);
@@ -147,11 +147,11 @@ auto ColorSchemeView::Initialize() -> void
     }
 
     auto padding = PaddingView::MakeWithContent(column);
-    padding->SetPadding(Lamp::Style::PaddingMedium);
+    padding->SetPadding(Lamp::Style::Padding240);
     auto outerContainer = BoxView::MakeWithContent(padding);
     outerContainer->SetBackgroundColor(Lamp::Style::ColorSurface);
     outerContainer->SetBorderColor(Lamp::Style::ColorOutline);
-    outerContainer->SetCornerRadius(Lamp::Style::CornerRadiusMedium);
+    outerContainer->SetCornerRadius(Lamp::Style::CornerRadius120);
     outerContainer->SetBorderWidth(1);
     AddChildBack(outerContainer);
 }

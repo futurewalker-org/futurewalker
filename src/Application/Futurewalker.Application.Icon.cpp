@@ -61,17 +61,17 @@ auto Icon::MakeBlank(Size<Dp> const& intrinsicSize) -> Icon
 /// @param[in] codePoint Unicode code point.
 /// @param[in] size Font size.
 ///
-auto Icon::MakeFromFont(Graphics::FontFamily const& family, char32_t const& codePoint, Graphics::FontSize const& size) -> Icon
+auto Icon::MakeFromFont(Graphics::FontFamily const& family, char32_t const& codePoint, Dp const& size) -> Icon
 {
     struct FontIconDrawable final : public Icon::Impl
     {
-        static auto ShapeGlyph(Shared<Graphics::Typeface> const& typeface, char32_t const codePoint, Graphics::FontSize const& size) -> Graphics::ShapedText
+        static auto ShapeGlyph(Shared<Graphics::Typeface> const& typeface, char32_t const codePoint, Dp const& size) -> Graphics::ShapedText
         {
             auto const shaper = Graphics::TextShaper::Make();
             return shaper->ShapeGlyph(codePoint, typeface, size, Graphics::FontSmoothing::AntiAlias, {'L', 'a', 't', 'n'}, Graphics::TextShaper::Direction::DefaultLtr);
         }
 
-        FontIconDrawable(Shared<Graphics::Typeface> const& typeface, char32_t const codePoint, Graphics::FontSize const& size)
+        FontIconDrawable(Shared<Graphics::Typeface> const& typeface, char32_t const codePoint, Dp const& size)
           : _shapedGlyph(ShapeGlyph(typeface, codePoint, size))
         {
         }

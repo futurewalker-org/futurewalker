@@ -30,13 +30,13 @@ auto MakeTextEdits()
         row->AddChild(SizedView::MakeWithContent(300, -1, textEdit));
         innerColumn->AddChild(row);
     }
-    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingMedium, innerColumn);
+    auto padding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding160, innerColumn);
     auto clip = ClipView::MakeWithContent(padding);
-    clip->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    clip->SetCornerRadius(Lamp::Style::CornerRadius80);
     auto container = BoxView::MakeWithContent(clip);
     container->SetBackgroundColor(Lamp::Style::ColorSurfaceContainer);
     container->SetBorderColor(Lamp::Style::ColorOutlineVariant);
-    container->SetCornerRadius(Lamp::Style::CornerRadiusSmall);
+    container->SetCornerRadius(Lamp::Style::CornerRadius80);
     container->SetBorderWidth(1);
     return container;
 }
@@ -62,13 +62,13 @@ auto TextEditPage::Initialize() -> void
     column->SetCrossAxisSize(FlexLayoutCrossAxisSize::Max);
     {
         auto title = Lamp::TextView::MakeWithText(u8"Text Edit");
-        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*title, Lamp::Style::FontSizeHeadlineMedium);
+        AttributeNode::SetReference<Lamp::TextViewStyle::FontSize>(*title, Lamp::Style::FontSize700);
         column->AddChild(title);
         auto fontSizeListContainer = MakeTextEdits();
         FlexLayout::SetChildMargin(fontSizeListContainer, EdgeInsets(0, 10, 0, 0));
         column->AddChild(fontSizeListContainer);
     }
-    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::PaddingLarge, column);
+    auto columnPadding = PaddingView::MakeWithPaddingAndContent(Lamp::Style::Padding240, column);
     auto scroll = ScrollView::MakeWithContent(columnPadding);
     scroll->SetDirection(ScrollViewDirection::Vertical);
     AddChildFront(scroll);

@@ -16,7 +16,6 @@
 
 #include "Futurewalker.Graphics.FontWeight.hpp"
 #include "Futurewalker.Graphics.FontWidth.hpp"
-#include "Futurewalker.Graphics.FontSize.hpp"
 #include "Futurewalker.Graphics.FontFamily.hpp"
 #include "Futurewalker.Graphics.FontStyleType.hpp"
 
@@ -50,7 +49,7 @@ struct TextButtonStyle : NonConstructible
     FW_STATIC_ATTRIBUTE(RGBAColor, DisabledTextColor);
     FW_STATIC_ATTRIBUTE(RGBAColor, IconColor);
     FW_STATIC_ATTRIBUTE(RGBAColor, DisabledIconColor);
-    FW_STATIC_ATTRIBUTE(Graphics::FontSize, TextFontSize);
+    FW_STATIC_ATTRIBUTE(Dp, TextFontSize);
     FW_STATIC_ATTRIBUTE(Graphics::FontWeight, TextFontWeight);
     FW_STATIC_ATTRIBUTE(Graphics::FontWidth, TextFontWidth);
     FW_STATIC_ATTRIBUTE(Graphics::FontSlant, TextFontSlant);

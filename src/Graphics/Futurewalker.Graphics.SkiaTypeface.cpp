@@ -12,7 +12,7 @@ SkiaTypeface::SkiaTypeface(sk_sp<SkTypeface> const& typeface)
 {
 }
 
-auto SkiaTypeface::GetMetrics(FontSize const size) const -> FontMetrics
+auto SkiaTypeface::GetMetrics(Dp const size) const -> FontMetrics
 {
     auto const font = SkFont(GetSkTypeface(), static_cast<SkScalar>(size));
     auto metrics = SkFontMetrics();

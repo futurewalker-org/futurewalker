@@ -22,10 +22,10 @@ FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::TextAlpha, TextViewStyle::A
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::DisabledTextAlpha, TextViewStyle::DisabledAlpha);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::HoverHighlightAlpha, Style::AlphaHighlightHover);
 FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::PressHighlightAlpha, Style::AlphaHighlightPress);
-FW_STATIC_ATTRIBUTE_DEFAULT_VALUE(MenuViewStyle::BorderWidth, 0.0);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::Padding, Style::PaddingExtraSmall);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::CornerRadius, Style::CornerRadiusExtraSmall);
-FW_STATIC_ATTRIBUTE_DEFAULT_FUNCTION(MenuViewStyle::ItemPadding, [](EdgeInsets const& h, EdgeInsets const& v) { return h.GetHorizontal() + v.GetVertical(); }, Style::PaddingMedium, Style::PaddingSmall);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::ItemSpacing, Style::SpaceExtraSmall);
-FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::ItemCornerRadius, Style::CornerRadiusExtraSmall);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::BorderWidth, Style::Space0);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::Padding, Style::Padding40);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::CornerRadius, Style::CornerRadius40);
+FW_STATIC_ATTRIBUTE_DEFAULT_FUNCTION(MenuViewStyle::ItemPadding, [](EdgeInsets const& h, EdgeInsets const& v) { return h.GetHorizontal() + v.GetVertical(); }, Style::Padding160, Style::Padding40);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::ItemSpacing, Style::Space40);
+FW_STATIC_ATTRIBUTE_DEFAULT_REFERENCE(MenuViewStyle::ItemCornerRadius, Style::CornerRadius40);
 }
