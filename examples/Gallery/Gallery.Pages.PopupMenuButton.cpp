@@ -311,7 +311,9 @@ auto PopupMenuButtonPage::ReceiveEvent(Event<>& event) -> Bool
 
 auto PopupMenuButtonPage::UpdatePreview() -> void
 {
-    auto button = Lamp::PopupMenuButton::MakeWithContent(Lamp::TextView::MakeWithText(_resource->LoadString(StringId::ButtonText)));
+    auto label = Lamp::TextView::MakeWithText(_resource->LoadString(StringId::ButtonText));
+    AttributeNode::SetValue<Lamp::TextViewStyle::VerticalTrim>(*label, TextViewVerticalTrim::CapHeight);
+    auto button = Lamp::PopupMenuButton::MakeWithContent(label);
     button->SetMenu(MakeMenu(_resource));
     button->SetAnchorEdge(_anchorEdge);
     button->SetAnchorAlignment(_anchorAlignment);
