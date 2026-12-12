@@ -52,6 +52,7 @@ auto MenuItemViewBuilder::MakeForMenuView() -> MenuItemViewBuilder
             }
             {
                 auto text = TextView::MakeWithText(item.GetTitle());
+                AttributeNode::SetValue<TextViewStyle::VerticalTrim>(*text, TextViewVerticalTrim::CapHeight);
                 itemView->SetMiddleView(text);
             }
             if (!item.GetTrailingIcon().IsEmpty())
@@ -65,6 +66,7 @@ auto MenuItemViewBuilder::MakeForMenuView() -> MenuItemViewBuilder
                 auto accessKeyString = GetAccessKeyString(item.GetAccessKey(), item.GetAccessKeyModifiers());
                 auto accessKeyText = TextView::MakeWithText(accessKeyString);
                 AttributeNode::SetReference<TextViewStyle::FontSize>(*accessKeyText, Style::FontSize80);
+                AttributeNode::SetValue<TextViewStyle::VerticalTrim>(*accessKeyText, TextViewVerticalTrim::CapHeight);
                 accessKeyText->SetEnabled(false);
                 itemView->SetTrailingView(accessKeyText);
             }
@@ -81,6 +83,7 @@ auto MenuItemViewBuilder::MakeForMenuView() -> MenuItemViewBuilder
             }
             {
                 auto text = TextView::MakeWithText(item.GetTitle());
+                AttributeNode::SetValue<TextViewStyle::VerticalTrim>(*text, TextViewVerticalTrim::CapHeight);
                 itemView->SetMiddleView(text);
             }
             {

@@ -117,9 +117,9 @@ auto DropdownMenuButton::SetSelectedIndex(SInt64 const index) -> void
 
 auto DropdownMenuButton::Initialize() -> void
 {
-    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(String, AttributeText, {});
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_VALUE(String, AttributePlaceholderText, {});
 
-    _placeholderText.BindAndConnectAttributeWithDefaultValue(*this, &DropdownMenuButton::ReceiveAttributeEvent, AttributeText, {});
+    _placeholderText.BindAndConnectAttributeWithDefaultValue(*this, &DropdownMenuButton::ReceiveAttributeEvent, AttributePlaceholderText, {});
 
     _itemColumn = FlexLayout::Make();
 
@@ -131,6 +131,7 @@ auto DropdownMenuButton::Initialize() -> void
     _buttonRow->SetCrossAxisAlignment(FlexLayoutCrossAxisAlignment::Center);
 
     _buttonText = Lamp::TextView::Make();
+    AttributeNode::SetValue<Lamp::TextViewStyle::VerticalTrim>(*_buttonText, TextViewVerticalTrim::CapHeight);
     FlexLayout::SetChildGrowFactor(_buttonText, 1.0);
     FlexLayout::SetChildShrinkFactor(_buttonText, 1.0);
     FlexLayout::SetChildMainAxisFlexibility(_buttonText, FlexLayoutMainAxisFlexibility::Expand);
