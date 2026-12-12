@@ -5,6 +5,7 @@
 #include "Futurewalker.Application.ContainerView.hpp"
 #include "Futurewalker.Application.PaddingView.hpp"
 #include "Futurewalker.Application.FlexLayout.hpp"
+#include "Futurewalker.Application.ConstrainedView.hpp"
 
 namespace FW_LAMP_DETAIL_NS
 {
@@ -76,7 +77,12 @@ auto MenuItemView::Initialize() -> void
     FlexLayout::SetChildMainAxisFlexibility(_middleContainer, FlexLayoutMainAxisFlexibility::Expand);
 
     _paddingView = PaddingView::MakeWithPaddingAndContent(EdgeInsets(), flex);
-    AddChildBack(_paddingView);
+
+    FW_LOCAL_STATIC_ATTRIBUTE_DEFAULT_FUNCTION(AxisConstraints, AttributeHeightConstraints, [](Dp const& s) { return AxisConstraints::MakeUnbounded(s); }, MenuItemViewStyle::MinimumHeight);
+    auto constrainedView = ConstrainedView::MakeWithContent(_paddingView);
+    constrainedView->SetHeightConstraints(AttributeHeightConstraints);
+
+    AddChildBack(constrainedView);
 
     _itemPadding.BindAndConnectAttribute(*this, &MenuItemView::ReceiveAttributeEvent, MenuItemViewStyle::Padding);
 

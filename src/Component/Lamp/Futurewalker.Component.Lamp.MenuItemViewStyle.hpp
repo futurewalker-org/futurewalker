@@ -16,6 +16,7 @@ namespace FW_EXPORT
 struct MenuItemViewStyle : NonConstructible
 {
     FW_STATIC_ATTRIBUTE(EdgeInsets, Padding);
+    FW_STATIC_ATTRIBUTE(Dp, MinimumHeight);
 };
 }
 }
