@@ -2,6 +2,8 @@
 
 #include "Futurewalker.Component.Lamp.TextView.hpp"
 
+#include "Futurewalker.Base.Debug.hpp" 
+
 namespace FW_LAMP_DETAIL_NS
 {
 namespace FW_EXPORT
@@ -45,6 +47,16 @@ auto TextView::Initialize() -> void
     _textView = ::FW_NS::TextView::Make();
     AddChildBack(_textView);
 
+    _textView->SetFontSize(TextViewStyle::FontSize);
+    _textView->SetFontWeight(TextViewStyle::FontWeight);
+    _textView->SetFontWidth(TextViewStyle::FontWidth);
+    _textView->SetFontSlant(TextViewStyle::FontSlant);
+    _textView->SetFontFamily(StaticAttributeRef(TextViewStyle::FontFamily)); // FIXME: MSVC Bug
+    _textView->SetFontSmoothing(TextViewStyle::FontSmoothing);
+    _textView->SetHorizontalAlignment(TextViewStyle::HorizontalAlignment);
+    _textView->SetVerticalAlignment(TextViewStyle::VerticalAlignment);
+    _textView->SetVerticalTrim(TextViewStyle::VerticalTrim);
+
     UpdateStyle();
 
     EventReceiver::Connect(*this, *this, &TextView::ReceiveEvent);
@@ -71,15 +83,6 @@ auto TextView::UpdateStyle() -> void
         _textView->SetColor(TextViewStyle::DisabledColor);
         _textView->SetAlpha(TextViewStyle::DisabledAlpha);
     }
-    _textView->SetFontSize(TextViewStyle::FontSize);
-    _textView->SetFontWeight(TextViewStyle::FontWeight);
-    _textView->SetFontWidth(TextViewStyle::FontWidth);
-    _textView->SetFontSlant(TextViewStyle::FontSlant);
-    _textView->SetFontFamily(StaticAttributeRef(TextViewStyle::FontFamily)); // FIXME: MSVC Bug
-    _textView->SetFontSmoothing(TextViewStyle::FontSmoothing);
-    _textView->SetHorizontalAlignment(TextViewStyle::HorizontalAlignment);
-    _textView->SetVerticalAlignment(TextViewStyle::VerticalAlignment);
-    _textView->SetVerticalTrim(TextViewStyle::VerticalTrim);
 }
 }
 }
