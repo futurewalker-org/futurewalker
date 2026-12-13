@@ -34,12 +34,27 @@ auto TapGestureView::GetContent() -> Shared<View>
     return {};
 }
 
-
 auto TapGestureView::SetContent(const Shared<View>& view) -> void
 {
     if (_gestureRecognizerView)
     {
         _gestureRecognizerView->SetContent(view);
+    }
+}
+
+auto TapGestureView::SetAllowedButtons(Flags<PointerButtonFlag> const buttons) -> void
+{
+    if (_gestureRecognizer)
+    {
+        _gestureRecognizer->SetAllowedButtons(buttons);
+    }
+}
+
+auto TapGestureView::SetAllowedActions(Flags<TapGestureActionFlag> const actions) -> void
+{
+    if (_gestureRecognizer)
+    {
+        _gestureRecognizer->SetAllowedActions(actions);
     }
 }
 

@@ -34,8 +34,8 @@ public:
     auto GetContent() -> Shared<View>;
     auto SetContent(Shared<View> content) -> void;
 
-    auto SetActionFlags(Flags<ButtonViewActionFlag> const flags) -> void;
-    auto GetActionFlags() const -> Flags<ButtonViewActionFlag>;
+    auto SetAllowedButtons(Flags<PointerButtonFlag> const buttons) -> void;
+    auto SetAllowedActions(Flags<ButtonViewActionFlag> const actions) -> void;
 
     auto SetBackgroundColor(AttributeArg<RGBAColor> const& color) -> void;
     auto SetBackgroundAlpha(AttributeArg<Channel> const& alpha) -> void;
@@ -66,7 +66,6 @@ private:
     Shared<TapGestureView> _tapGestureView;
     Shared<HoverGestureView> _hoverGestureView;
     Shared<ButtonRenderView> _renderView;
-    Flags<ButtonViewActionFlag> _actionFlags = ButtonViewActionFlag::None;
     Bool _tapDown = false;
     Bool _keyDown = false;
     Bool _hoverEnter = false;

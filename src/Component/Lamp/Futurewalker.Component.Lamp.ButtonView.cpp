@@ -62,21 +62,32 @@ auto ButtonView::SetContent(Shared<View> content) -> void
 ///
 /// @brief
 ///
-/// @param flags
+/// @param buttons
 ///
-auto ButtonView::SetActionFlags(Flags<ButtonViewActionFlag> const flags) -> void
+auto ButtonView::SetAllowedButtons(Flags<PointerButtonFlag> const buttons) -> void
 {
-    _actionFlags = flags;
+    if (_tapGestureView)
+    {
+        _tapGestureView->SetAllowedButtons(buttons);
+    }
 }
 
 ///
 /// @brief
 ///
-/// @return
+/// @param actions
 ///
-auto ButtonView::GetActionFlags() const -> Flags<ButtonViewActionFlag>
+auto ButtonView::SetAllowedActions(Flags<ButtonViewActionFlag> const actions) -> void
 {
-    return _actionFlags;
+    if (_tapGestureView)
+    {
+        auto tapActions = Flags(TapGestureActionFlag::None);
+        if (actions.Contains(ButtonViewActionFlag::Press))
+        {
+            tapActions |= TapGestureActionFlag::SingleTap;
+        }
+        _tapGestureView->SetAllowedActions(tapActions);
+    }
 }
 
 ///

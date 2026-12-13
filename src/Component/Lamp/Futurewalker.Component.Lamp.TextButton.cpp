@@ -68,6 +68,22 @@ auto TextButton::GetContent() -> Shared<View>
     return {};
 }
 
+auto TextButton::SetAllowedButtons(Flags<PointerButtonFlag> const buttons) -> void
+{
+    if (_buttonView)
+    {
+        _buttonView->SetAllowedButtons(buttons);
+    }
+}
+
+auto TextButton::SetAllowedActions(Flags<ButtonViewActionFlag> const actions) -> void
+{
+    if (_buttonView)
+    {
+        _buttonView->SetAllowedActions(actions);
+    }
+}
+
 TextButton::TextButton(PassKey<View> key)
   : View(key)
 {

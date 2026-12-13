@@ -22,6 +22,9 @@ public:
     auto GetContent() -> Shared<View>;
     auto SetContent(const Shared<View>& view) -> void;
 
+    auto SetAllowedButtons(Flags<PointerButtonFlag> const buttons) -> void;
+    auto SetAllowedActions(Flags<TapGestureActionFlag> const actions) -> void;
+
 protected:
     auto Initialize() -> void override;
     auto ReceiveEvent(Event<>& event) -> Bool;

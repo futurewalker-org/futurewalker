@@ -43,6 +43,22 @@ auto IconButton::GetContent() -> Shared<View>
     return {};
 }
 
+auto IconButton::SetAllowedButtons(Flags<PointerButtonFlag> const buttons) -> void
+{
+    if (_buttonView)
+    {
+        _buttonView->SetAllowedButtons(buttons);
+    }
+}
+
+auto IconButton::SetAllowedActions(Flags<ButtonViewActionFlag> const actions) -> void
+{
+    if (_buttonView)
+    {
+        _buttonView->SetAllowedActions(actions);
+    }
+}
+
 IconButton::IconButton(PassKey<View> key)
   : View(key)
 {

@@ -27,6 +27,9 @@ public:
     auto SetContent(Shared<View> content) -> void;
     auto GetContent() -> Shared<View>;
 
+    auto SetAllowedButtons(Flags<PointerButtonFlag> const buttons) -> void;
+    auto SetAllowedActions(Flags<ButtonViewActionFlag> const actions) -> void;
+
     IconButton(PassKey<View> key);
 
 protected:
