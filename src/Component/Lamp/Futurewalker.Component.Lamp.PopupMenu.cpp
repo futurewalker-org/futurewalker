@@ -160,12 +160,33 @@ auto PopupMenu::GetTracker() const -> Weak<void const>
 }
 
 ///
+/// @brief
+///
+auto PopupMenu::GetAttributeNode() -> AttributeNode&
+{
+    return _frameView->GetAttributeNode();
+}
+
+///
+/// @brief
+///
+auto PopupMenu::GetAttributeNode() const -> AttributeNode const&
+{
+    return _frameView->GetAttributeNode();
+}
+
+///
 /// @brief 
 ///
 auto PopupMenu::Initialize() -> void
 {
     _eventReceiver = EventReceiver::Make();
     _menuView = MenuView::Make();
+    _frameView = PopupFrameView::MakeWithContent(_menuView);
+    _frameView->SetBlurRadius(Style::Size60);
+    _frameView->SetCornerRadius(Style::CornerRadius80);
+    _frameView->SetShadowColor(Color::Neutral0);
+    _frameView->SetShadowAlpha(0.5);
     EventReceiver::Connect(*_menuView, *this, &PopupMenu::ReceiveEvent);
 }
 
@@ -204,12 +225,7 @@ auto PopupMenu::CreatePopup(Shared<View> const& sourceView) -> void
     {
         _sourceView = sourceView;
         _popup = Popup::Make({.allowActiveOwnerPopup = true}, sourceView);
-        auto frame = PopupFrameView::MakeWithContent(_menuView);
-        frame->SetBlurRadius(Style::Size60);
-        frame->SetCornerRadius(Style::CornerRadius80);
-        frame->SetShadowColor(Color::Neutral0);
-        frame->SetShadowAlpha(0.5);
-        _popup->SetContent(frame);
+        _popup->SetContent(_frameView);
         _popup->SetBackgroundColor(RGBAColor());
         EventReceiver::Connect(*_popup, *this, &PopupMenu::ReceiveEvent);
     }

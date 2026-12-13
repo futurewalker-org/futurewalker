@@ -4,6 +4,7 @@
 #include "Futurewalker.Component.Lamp.PopupMenuType.hpp"
 #include "Futurewalker.Component.Lamp.PopupMenuEvent.hpp"
 #include "Futurewalker.Component.Lamp.MenuViewType.hpp"
+#include "Futurewalker.Component.Lamp.PopupFrameViewType.hpp"
 
 #include "Futurewalker.Application.PopupType.hpp"
 #include "Futurewalker.Application.ViewType.hpp"
@@ -12,6 +13,8 @@
 
 #include "Futurewalker.Event.EventReceiverType.hpp"
 #include "Futurewalker.Event.EventType.hpp"
+
+#include "Futurewalker.Attribute.AttributeNodeType.hpp"
 
 #include "Futurewalker.Unit.hpp"
 
@@ -55,6 +58,9 @@ public:
     auto GetTracker() -> Weak<void>;
     auto GetTracker() const -> Weak<void const>;
 
+    auto GetAttributeNode() -> AttributeNode&;
+    auto GetAttributeNode() const -> AttributeNode const&;
+
 protected:
     auto Initialize() -> void;
     auto ReceiveEvent(Event<>& event) -> Bool;
@@ -73,6 +79,7 @@ private:
     Shared<EventReceiver> _eventReceiver;
     Shared<Popup> _popup;
     Shared<MenuView> _menuView;
+    Shared<PopupFrameView> _frameView;
     Weak<View> _sourceView;
 };
 }
