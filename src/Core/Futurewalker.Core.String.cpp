@@ -268,7 +268,7 @@ auto String::GetChar(IndexType const& index, CharType& value) const -> Bool
 ///
 /// @note index and next can overlap.
 ///
-auto String::GetChar(IndexType const& index, CharType& value, IndexType& next) const -> Bool
+auto String::GetCharAndNext(IndexType const& index, CharType& value, IndexType& next) const -> Bool
 {
     if (GetBegin() <= index && index < GetEnd())
     {

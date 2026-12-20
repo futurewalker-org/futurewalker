@@ -22,7 +22,7 @@ auto MakeStringDataU8(U16String& utf16String, std::vector<CodeUnit>& utf8Bounds,
 
     auto index = source.GetBegin();
     auto c = String::CharType();
-    while (source.GetChar(index, c, index))
+    while (source.GetCharAndNext(index, c, index))
     {
         utf16String.Append(c);
         utf16Bounds.push_back(utf16String.GetEnd());

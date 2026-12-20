@@ -142,6 +142,63 @@ auto LoadResourceDataChunkAsByteArray(FileInputStream& stream, UInt32 const offs
     value.resize(std::max(dataChunk.chunk_size, chunkSizeBytes) - chunkSizeBytes);
     stream.Read({value.data(), value.size()});
 }
+
+auto FormatLoadedString(String const& string) -> String
+{
+    auto r = String();
+    auto i = string.GetBegin();
+    auto c = String::CharType(0);
+    while (string.GetCharAndNext(i, c, i))
+    {
+        if (c == U'\\')
+        {
+            auto tag = String::CharType(0);
+            if (!string.GetCharAndNext(i, tag, i))
+            {
+                r.Append(U'\uFFFD');
+                break;
+            }
+
+            if (tag == U'0')
+            {
+                r.Append(U'\0');
+            }
+            else if (tag == U't')
+            {
+                r.Append(U'\t');
+            }
+            else if (tag == U'n')
+            {
+                r.Append(U'\n');
+            }
+            else if (tag == U'r')
+            {
+                r.Append(U'\r');
+            }
+            else if (tag == U'"')
+            {
+                r.Append(U'"');
+            }
+            else if (tag == U'\'')
+            {
+                r.Append(U'\'');
+            }
+            else if (tag == U'\\')
+            {
+                r.Append(U'\\');
+            }
+            else
+            {
+                r.Append(U'\uFFFD');
+            }
+        }
+        else
+        {
+            r.Append(c);
+        }
+    }
+    return r;
+}
 }
 
 ///
@@ -439,7 +496,7 @@ auto ResourceBundle::InternalLoadStringResource(ResourceBundleResourcesChunk con
         {
             auto value = String();
             LoadResourceDataChunkAsString(*_stream, stringResourceChunk.value_ptr, value);
-            return value;
+            return FormatLoadedString(value);
         }
         dataOffset = stringResourceChunk.next_ptr;
     }

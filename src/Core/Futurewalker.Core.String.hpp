@@ -87,7 +87,7 @@ public:
     auto GetNext(IndexType const& index, SInt64 const offset = 1) const -> IndexType;
     auto GetPrev(IndexType const& index, SInt64 const offset = 1) const -> IndexType;
     auto GetChar(IndexType const& index, CharType& value) const -> Bool;
-    auto GetChar(IndexType const& index, CharType& value, IndexType& next) const -> Bool;
+    auto GetCharAndNext(IndexType const& index, CharType& value, IndexType& next) const -> Bool;
     auto GetSubString(IndexType const& begin, IndexType const& end) const noexcept -> String;
 
     auto GetView() const noexcept -> StringView;

@@ -530,15 +530,15 @@ TEST_CASE("String")
             String::CharType ch = 0;
             String::IndexType next(0);
 
-            REQUIRE(str.GetChar(String::IndexType(0), ch, next));
+            REQUIRE(str.GetCharAndNext(String::IndexType(0), ch, next));
             REQUIRE(ch == U'a');
             REQUIRE(next == String::IndexType(1));
 
-            REQUIRE(str.GetChar(next, ch, next));
+            REQUIRE(str.GetCharAndNext(next, ch, next));
             REQUIRE(ch == U'\u00E9');
             REQUIRE(next == String::IndexType(3));
 
-            REQUIRE(str.GetChar(next, ch, next));
+            REQUIRE(str.GetCharAndNext(next, ch, next));
             REQUIRE(ch == U'\U0001F600');
             REQUIRE(next == String::IndexType(7));
             REQUIRE(next == str.GetEnd());
@@ -551,7 +551,7 @@ TEST_CASE("String")
             String::IndexType idx = str.GetBegin();
             std::u32string result;
 
-            while (str.GetChar(idx, ch, idx))
+            while (str.GetCharAndNext(idx, ch, idx))
             {
                 result += ch;
             }
@@ -699,19 +699,19 @@ TEST_CASE("String")
             String::CharType ch = 0;
             auto idx = str.GetBegin();
 
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'A');
 
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'\u00E9');
 
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'\u4E16');
 
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'\U0001F600');
 
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'Z');
 
             REQUIRE(idx == str.GetEnd());
@@ -732,11 +732,11 @@ TEST_CASE("String")
 
             String::CharType ch = 0;
             auto idx = str.GetBegin();
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'a');
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'\u00E9');
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'b');
         }
 
@@ -749,11 +749,11 @@ TEST_CASE("String")
 
             String::CharType ch = 0;
             auto idx = str.GetBegin();
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'a');
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'\U0001F600');
-            REQUIRE(str.GetChar(idx, ch, idx));
+            REQUIRE(str.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'c');
         }
 
@@ -765,9 +765,9 @@ TEST_CASE("String")
 
             String::CharType ch = 0;
             auto idx = sub.GetBegin();
-            REQUIRE(sub.GetChar(idx, ch, idx));
+            REQUIRE(sub.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'\u00E9');
-            REQUIRE(sub.GetChar(idx, ch, idx));
+            REQUIRE(sub.GetCharAndNext(idx, ch, idx));
             REQUIRE(ch == U'\u4E16');
             REQUIRE(idx == sub.GetEnd());
         }
